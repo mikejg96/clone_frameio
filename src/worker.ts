@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { DriveNotFoundError, assertVideoInRoot, listProjects, listVideos, streamVideo } from './drive'
+import { CommentValidationError, createComment, deleteComment, listComments, updateComment } from './comments'
 
 type WorkerEnv = Env & { GOOGLE_API_KEY?: string }
 const app = new Hono<{ Bindings: WorkerEnv }>().basePath('/api')
@@ -57,6 +58,51 @@ const streamHandler = async (c: Context<{ Bindings: WorkerEnv }>) => {
 }
 
 app.on(['GET', 'HEAD'], '/admin/projects/:projectId/videos/:fileId/stream', streamHandler)
+
+async function verifiedCommentScope(c: Context<{ Bindings: WorkerEnv }>) {
+  const projectId = c.req.param('projectId')
+  const fileId = c.req.param('fileId')
+  if (!projectId || !fileId) throw new DriveNotFoundError('Missing video scope')
+  await assertVideoInRoot(c.env, projectId, fileId)
+  return { projectId, fileId }
+}
+
+function commentError(c: Context<{ Bindings: WorkerEnv }>, error: unknown) {
+  if (error instanceof DriveNotFoundError) return c.json({ error: 'not_found' }, 404)
+  if (error instanceof CommentValidationError) return error.field === 'not_found' ? c.json({ error: 'not_found' }, 404) : c.json({ error: 'invalid', field: error.field }, 400)
+  console.error('Comment operation failed', error)
+  return c.json({ error: 'comment_error' }, 500)
+}
+
+app.get('/admin/projects/:projectId/videos/:fileId/comments', async (c) => {
+  if (!driveConfigured(c.env)) return c.json({ error: 'drive_not_configured' }, 503)
+  try { return c.json(await listComments(c.env.DB, await verifiedCommentScope(c))) } catch (error) { return commentError(c, error) }
+})
+
+app.post('/admin/projects/:projectId/videos/:fileId/comments', async (c) => {
+  if (!driveConfigured(c.env)) return c.json({ error: 'drive_not_configured' }, 503)
+  try {
+    const scope = await verifiedCommentScope(c)
+    let input: unknown
+    try { input = await c.req.json() } catch { throw new CommentValidationError('body') }
+    return c.json(await createComment(c.env.DB, scope, (input && typeof input === 'object' ? input : {}) as Record<string, unknown>), 201)
+  } catch (error) { return commentError(c, error) }
+})
+
+app.patch('/admin/projects/:projectId/videos/:fileId/comments/:id', async (c) => {
+  if (!driveConfigured(c.env)) return c.json({ error: 'drive_not_configured' }, 503)
+  try {
+    const scope = await verifiedCommentScope(c)
+    let input: unknown
+    try { input = await c.req.json() } catch { throw new CommentValidationError('body') }
+    return c.json(await updateComment(c.env.DB, scope, c.req.param('id'), (input && typeof input === 'object' ? input : {}) as Record<string, unknown>))
+  } catch (error) { return commentError(c, error) }
+})
+
+app.delete('/admin/projects/:projectId/videos/:fileId/comments/:id', async (c) => {
+  if (!driveConfigured(c.env)) return c.json({ error: 'drive_not_configured' }, 503)
+  try { await deleteComment(c.env.DB, await verifiedCommentScope(c), c.req.param('id')); return c.body(null, 204) } catch (error) { return commentError(c, error) }
+})
 
 export { app }
 export default app
