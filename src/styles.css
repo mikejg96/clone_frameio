@@ -1,0 +1,5 @@
+:root { font-family: system-ui, sans-serif; color: #17202a; background: #f5f7fa; }
+body { margin: 0; }
+main { max-width: 42rem; margin: 15vh auto; padding: 2rem; background: white; border-radius: 1rem; box-shadow: 0 1rem 3rem #17202a18; }
+h1 { margin-top: 0; }
+section { margin-top: 2rem; padding: 1rem; background: #eef2f7; border-radius: .5rem; }
