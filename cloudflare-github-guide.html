@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source code → GitHub → Cloudflare: step by step</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1d1c1a; --muted: #6b6760; --line: #e6e2dc;
+    --card: #ffffff; --code: #f3f1ed; --accent: #f38020; --accent2: #2f6fd6; --warn: #b4540a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161513; --fg: #ece9e4; --muted: #a29d95; --line: #2c2a27;
+      --card: #1e1d1b; --code: #262522; --accent: #ff9a47; --accent2: #7aa7ff; --warn: #ffb070; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px;
+    max-width: 1120px; margin: 0 auto; padding: 48px 24px 96px; }
+  nav { position: sticky; top: 24px; align-self: start; font-size: 14px; }
+  nav b { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px; }
+  nav a { display: block; color: var(--fg); text-decoration: none; padding: 4px 0;
+    border-left: 2px solid var(--line); padding-left: 12px; }
+  nav a:hover { border-color: var(--accent); }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; }
+  .lede { color: var(--muted); margin: 0 0 32px; max-width: 64ch; }
+  h2 { font-size: 22px; margin: 56px 0 4px; padding-top: 8px; scroll-margin-top: 24px; }
+  h2 .n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-size: 15px; margin-right: 10px; vertical-align: 2px; }
+  h3 { font-size: 16px; margin: 24px 0 4px; }
+  p, li { max-width: 72ch; }
+  .why { color: var(--muted); margin-top: 0; }
+  ol.steps { padding-left: 22px; }
+  ol.steps > li { margin: 10px 0; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code);
+    padding: 1px 5px; border-radius: 4px; }
+  .cmd { position: relative; margin: 10px 0 14px; }
+  .cmd pre { margin: 0; background: var(--code); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 64px 12px 14px; overflow-x: auto; font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .cmd button { position: absolute; top: 8px; right: 8px; font: 12px system-ui; cursor: pointer;
+    background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  .cmd button:focus-visible, a:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .c { color: var(--muted); }
+  .note { border-left: 3px solid var(--accent2); background: var(--card); padding: 10px 14px;
+    border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .warn { border-left-color: var(--warn); }
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  .path { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .path b { display: block; margin-bottom: 4px; }
+  .path p { margin: 0; color: var(--muted); font-size: 15px; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 24px; font-size: 14px; }
+  .flow span { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+  .flow i { color: var(--muted); font-style: normal; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 12px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td code { white-space: nowrap; }
+  @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } nav { position: static; } .paths { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Steps">
+  <b>Steps</b>
+  <a href="#prereq">0 · Before you start</a>
+  <a href="#start">1 · Start a project</a>
+  <a href="#login">2 · Log Wrangler in</a>
+  <a href="#resources">3 · Database &amp; secrets</a>
+  <a href="#direct">4A · Deploy with Wrangler</a>
+  <a href="#repo">4B · Make a GitHub repo</a>
+  <a href="#builds">5 · Connect GitHub → Cloudflare</a>
+  <a href="#domain">6 · Get &amp; attach a domain</a>
+  <a href="#access">7 · Lock it down (optional)</a>
+  <a href="#cheat">Cheat sheet</a>
+</nav>
+
+<main>
+<h1>Source code → GitHub → Cloudflare</h1>
+<p class="lede">A general guide to starting a project, running it locally, and putting it online on Cloudflare Workers, either directly with Wrangler or automatically from a GitHub repo. It also covers making the repo and getting a domain.</p>
+
+<div class="flow" aria-label="Overview">
+  <span>Code on your Mac</span><i>→</i><span>git push</span><i>→</i><span>GitHub repo</span><i>→</i><span>Cloudflare builds &amp; deploys</span><i>→</i><span>your-app.workers.dev / your domain</span>
+</div>
+
+<!-- 0 -->
+<h2 id="prereq"><span class="n">0</span>Before you start</h2>
+<p class="why">Install these once per computer.</p>
+<ol class="steps">
+  <li><b>Node.js</b> (LTS) from <a href="https://nodejs.org">nodejs.org</a>, or <code>brew install node</code>. Check it with:
+    <div class="cmd"><pre>node -v && npm -v && git --version</pre></div></li>
+  <li>A free <b>Cloudflare account</b>: <a href="https://dash.cloudflare.com/sign-up">dash.cloudflare.com/sign-up</a></li>
+  <li>A free <b>GitHub account</b>: <a href="https://github.com/signup">github.com/signup</a></li>
+  <li>The <b>GitHub CLI</b>, so your Mac can push without passwords:
+    <div class="cmd"><pre>brew install gh
+gh auth login   <span class="c"># GitHub.com → HTTPS → Login with a web browser</span></pre></div></li>
+</ol>
+<div class="note">You don't need to install Wrangler globally. It's added to each project, and you run it with <code>npx wrangler …</code>.</div>
+
+<!-- 1 -->
+<h2 id="start"><span class="n">1</span>Start a project</h2>
+<h3>New project (recommended)</h3>
+<p>Cloudflare's starter asks a few questions (template, language, git) and sets up Wrangler for you:</p>
+<div class="cmd"><pre>npm create cloudflare@latest my-app
+cd my-app</pre></div>
+<p>Pick something like "Hello World Worker" or a framework such as React, Hono or Astro. Say <b>yes</b> to git and <b>no</b> to "deploy now", since you'll deploy in step 4.</p>
+
+<h3>Existing project</h3>
+<p>Add Wrangler and a config file:</p>
+<div class="cmd"><pre>npm install -D wrangler</pre></div>
+<p>Create <code>wrangler.jsonc</code> in the project root:</p>
+<div class="cmd"><pre>{
+  "name": "my-app",                 <span class="c">// becomes my-app.&lt;you&gt;.workers.dev</span>
+  "main": "src/index.ts",           <span class="c">// your Worker entry file</span>
+  "compatibility_date": "2026-11-01"
+}</pre></div>
+
+<h3>Run it locally</h3>
+<div class="cmd"><pre>npm run dev          <span class="c"># or: npx wrangler dev</span></pre></div>
+<p>Open the URL it prints (usually <code>http://localhost:8787</code>, or <code>:5173</code> for Vite projects).</p>
+
+<!-- 2 -->
+<h2 id="login"><span class="n">2</span>Log Wrangler into Cloudflare</h2>
+<div class="cmd"><pre>npx wrangler login
+npx wrangler whoami   <span class="c"># confirms which account you're on</span></pre></div>
+<p class="why">A browser window opens. Click <b>Allow</b>. You only need to do this once per computer.</p>
+
+<!-- 3 -->
+<h2 id="resources"><span class="n">3</span>Database &amp; secrets (if your app needs them)</h2>
+<h3>D1 database</h3>
+<div class="cmd"><pre>npx wrangler d1 create my-app-db</pre></div>
+<p>This prints a <code>database_id</code>. Copy it into <code>wrangler.jsonc</code>:</p>
+<div class="cmd"><pre>"d1_databases": [
+  { "binding": "DB", "database_name": "my-app-db",
+    "database_id": "paste-the-id-here", "migrations_dir": "migrations" }
+]</pre></div>
+<p>To create tables, put SQL files in <code>migrations/</code>, then apply them:</p>
+<div class="cmd"><pre>npx wrangler d1 migrations create my-app-db init   <span class="c"># makes migrations/0001_init.sql</span>
+npx wrangler d1 migrations apply my-app-db --local   <span class="c"># on your Mac</span>
+npx wrangler d1 migrations apply my-app-db --remote  <span class="c"># on Cloudflare</span></pre></div>
+
+<h3>Secrets (API keys, passwords)</h3>
+<p>For local runs, put them in a <code>.dev.vars</code> file in the project root, and make sure it's in <code>.gitignore</code>:</p>
+<div class="cmd"><pre>API_KEY=abc123</pre></div>
+<p>To set one on Cloudflare (it prompts you to paste the value):</p>
+<div class="cmd"><pre>npx wrangler secret put API_KEY</pre></div>
+<div class="note warn"><b>Never commit secrets.</b> Check that <code>.gitignore</code> contains <code>.dev.vars</code>, <code>.env</code>, <code>node_modules</code> and <code>.wrangler</code>.</div>
+<p>After you change bindings, regenerate the TypeScript types:</p>
+<div class="cmd"><pre>npx wrangler types</pre></div>
+
+<!-- 4 -->
+<h2 id="direct"><span class="n">4</span>Put it online: pick a path</h2>
+<div class="paths">
+  <div class="path"><b>A · Deploy directly with Wrangler</b><p>One command from your Mac. Quick and good for testing. No GitHub needed.</p></div>
+  <div class="path"><b>B · Deploy from GitHub</b><p>Every <code>git push</code> deploys automatically, and you keep a history. Best for real projects.</p></div>
+</div>
+
+<h3>4A · Deploy with Wrangler</h3>
+<div class="cmd"><pre>npm run build        <span class="c"># if your project has a build step</span>
+npx wrangler deploy</pre></div>
+<p>It prints your live URL: <code>https://my-app.&lt;your-subdomain&gt;.workers.dev</code>. Run the command again whenever you want to update the site.</p>
+
+<h3 id="repo">4B · Make a GitHub repo and push</h3>
+<p><b>Option 1, on the website:</b></p>
+<ol class="steps">
+  <li>Go to <a href="https://github.com/new">github.com/new</a>.</li>
+  <li>Enter a repository name (e.g. <code>my-app</code>) and choose <b>Private</b> or Public.</li>
+  <li><b>Leave README, .gitignore and license unticked</b>, since your project already has files.</li>
+  <li>Click <b>Create repository</b> and copy the URL it shows.</li>
+</ol>
+<p>Then, in your project folder:</p>
+<div class="cmd"><pre>git init -b main                 <span class="c"># skip if the project is already a git repo</span>
+git add -A
+git commit -m "First commit"
+git remote add origin https://github.com/&lt;you&gt;/my-app.git
+git push -u origin main</pre></div>
+<p><b>Option 2, from the terminal</b> (creates the repo and pushes in one go):</p>
+<div class="cmd"><pre>gh repo create my-app --private --source=. --push</pre></div>
+<p>After that, every update is just:</p>
+<div class="cmd"><pre>git add -A
+git commit -m "Describe the change"
+git push</pre></div>
+
+<!-- 5 -->
+<h2 id="builds"><span class="n">5</span>Connect GitHub → Cloudflare (auto-deploy)</h2>
+<ol class="steps">
+  <li>Open <a href="https://dash.cloudflare.com">dash.cloudflare.com</a> → <b>Workers &amp; Pages</b> → <b>Create</b>.</li>
+  <li>Choose <b>Import a repository</b> → <b>Connect GitHub</b>. Authorise the Cloudflare app, giving it access to just this repo or all of them.</li>
+  <li>Pick your repo. Set the <b>project name</b> to match <code>"name"</code> in <code>wrangler.jsonc</code>.</li>
+  <li>Set the commands:
+    <table>
+      <tr><th>Field</th><th>Typical value</th></tr>
+      <tr><td>Build command</td><td><code>npm run build</code> (leave empty if there's no build step)</td></tr>
+      <tr><td>Deploy command</td><td><code>npx wrangler deploy</code>, or with D1: <code>npx wrangler d1 migrations apply DB --remote &amp;&amp; npx wrangler deploy</code></td></tr>
+      <tr><td>Production branch</td><td><code>main</code></td></tr>
+    </table></li>
+  <li>Click <b>Save and Deploy</b>. You can watch the logs under the Worker's <b>Deployments</b> tab.</li>
+</ol>
+<div class="note">From now on, each <code>git push</code> to <code>main</code> deploys to production. A push to another branch gets its own preview build. You can change these settings later under <b>Worker → Settings → Build</b>.</div>
+<div class="note warn">Secrets aren't stored in GitHub. Set them once with <code>npx wrangler secret put NAME</code>, or in the dashboard under <b>Worker → Settings → Variables and Secrets</b>.</div>
+
+<!-- 6 -->
+<h2 id="domain"><span class="n">6</span>Get a domain and attach it</h2>
+<p class="why">Optional. Without one, your app lives at <code>*.workers.dev</code>.</p>
+<h3>Option 1: buy a domain on Cloudflare</h3>
+<ol class="steps">
+  <li>In the dashboard, go to <b>Domain Registration</b> → <b>Register Domains</b>.</li>
+  <li>Search for a name, pay (Cloudflare charges cost price), and it's added to your account automatically.</li>
+</ol>
+<h3>Option 2: bring a domain you already own (GoDaddy, Namecheap, etc.)</h3>
+<ol class="steps">
+  <li>In the dashboard, click <b>Add a domain</b> (also called "Onboard a domain"), type it in, and choose the <b>Free</b> plan.</li>
+  <li>Cloudflare shows you two <b>nameservers</b>, like <code>xxx.ns.cloudflare.com</code>.</li>
+  <li>At your current registrar, replace the existing nameservers with those two.</li>
+  <li>Wait until Cloudflare shows the domain as <b>Active</b>. That usually takes minutes, but can take up to 24 hours.</li>
+</ol>
+<h3>Point the domain (or a subdomain) at your Worker</h3>
+<p><b>In the dashboard:</b> go to Worker → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>Add</b> → <b>Custom domain</b>, then enter e.g. <code>app.yourdomain.com</code>.</p>
+<p><b>Or in code</b>, in <code>wrangler.jsonc</code>, so it's applied on every deploy:</p>
+<div class="cmd"><pre>"routes": [
+  { "pattern": "app.yourdomain.com", "custom_domain": true }
+]</pre></div>
+<p class="why">Cloudflare creates the DNS record and HTTPS certificate for you.</p>
+
+<!-- 7 -->
+<h2 id="access"><span class="n">7</span>Lock it down (optional)</h2>
+<p>To make some pages (e.g. <code>/admin</code>) reachable only by you, use <b>Cloudflare Access</b>, which is free for up to 50 users:</p>
+<ol class="steps">
+  <li>In the dashboard, go to <b>Zero Trust</b>. The first time, choose a team name and the Free plan.</li>
+  <li>Go to <b>Access</b> → <b>Applications</b> → <b>Add an application</b> → <b>Self-hosted</b>.</li>
+  <li>Enter the domain and path, e.g. <code>app.yourdomain.com/admin</code>.</li>
+  <li>Add a policy: <b>Allow</b>, with <b>Emails</b> set to your email address.</li>
+  <li>Visitors to that path now have to log in with a one-time code sent to an allowed email.</li>
+</ol>
+
+<!-- cheat -->
+<h2 id="cheat">Cheat sheet</h2>
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>npm create cloudflare@latest</code></td><td>Start a new project</td></tr>
+  <tr><td><code>npm run dev</code></td><td>Run locally</td></tr>
+  <tr><td><code>npx wrangler login</code> / <code>whoami</code></td><td>Log in / check your account</td></tr>
+  <tr><td><code>npx wrangler deploy</code></td><td>Deploy from your Mac</td></tr>
+  <tr><td><code>npx wrangler tail</code></td><td>Stream live logs from production</td></tr>
+  <tr><td><code>npx wrangler rollback</code></td><td>Go back to the previous version</td></tr>
+  <tr><td><code>npx wrangler d1 create NAME</code></td><td>Create a database</td></tr>
+  <tr><td><code>npx wrangler d1 migrations apply NAME --remote</code></td><td>Apply database changes on Cloudflare</td></tr>
+  <tr><td><code>npx wrangler d1 execute NAME --remote --command "SELECT …"</code></td><td>Run a query on the live database</td></tr>
+  <tr><td><code>npx wrangler secret put NAME</code></td><td>Set a secret</td></tr>
+  <tr><td><code>npx wrangler types</code></td><td>Regenerate types after config changes</td></tr>
+  <tr><td><code>git add -A &amp;&amp; git commit -m "…" &amp;&amp; git push</code></td><td>Ship a change (auto-deploys with path B)</td></tr>
+</table>
+
+<h3>Common problems</h3>
+<table>
+  <tr><th>Symptom</th><th>Fix</th></tr>
+  <tr><td>"Authentication error" on deploy</td><td>Run <code>npx wrangler login</code> again and check <code>whoami</code> shows the right account</td></tr>
+  <tr><td>Build fails on Cloudflare but works locally</td><td>Commit <code>package-lock.json</code>, check the Build/Deploy commands, and read the Deployments log</td></tr>
+  <tr><td>"database_id … not found"</td><td>Paste the real id from <code>wrangler d1 create</code> into <code>wrangler.jsonc</code></td></tr>
+  <tr><td><code>git push</code> asks for a password</td><td>Run <code>gh auth login</code> (GitHub no longer accepts account passwords)</td></tr>
+  <tr><td>Custom domain not working</td><td>The domain must be <b>Active</b> in Cloudflare first (nameservers updated)</td></tr>
+</table>
+</main>
+</div>
+<script>
+  document.querySelectorAll('.cmd').forEach(function (box) {
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = box.querySelector('pre').innerText
+        .split('\n').map(function (l) { return l.replace(/\s+(#|\/\/) .*$/, ''); }).join('\n');
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1200);
+      });
+    });
+    box.appendChild(btn);
+  });
+</script>
+</body>
+</html>
