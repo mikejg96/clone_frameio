@@ -30,6 +30,11 @@ export async function listComments(db: D1Database, scope: CommentScope): Promise
   return result.results.map(mapRow)
 }
 
+export async function listUnresolvedTopLevelCounts(db: D1Database, projectId: string): Promise<Record<string, number>> {
+  const result = await db.prepare('SELECT file_id, COUNT(*) AS count FROM comments WHERE project_id = ? AND parent_id IS NULL AND deleted_at IS NULL AND resolved = 0 GROUP BY file_id').bind(projectId).all<{ file_id: string; count: number }>()
+  return Object.fromEntries(result.results.map((row) => [row.file_id, Number(row.count)]))
+}
+
 export async function createComment(db: D1Database, scope: CommentScope, input: CreateCommentInput): Promise<CommentRecord> {
   const body = trimString(input.body, 'body', 5000)
   const authorName = trimString(input.authorName, 'authorName', 80)

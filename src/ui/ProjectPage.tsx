@@ -1,0 +1,6 @@
+import type { Project, Video } from './types'
+import { formatDuration, formatSize, Link } from './index'
+
+export function ProjectPage({ project, videos, commentCounts, error }: { project: Project; videos: Video[]; commentCounts: Record<string, number>; error: string | null }) {
+  return <div className="page-content"><div className="page-heading"><div><div className="eyebrow">Project</div><h1>{project.name}</h1></div></div>{error && <p className="error-text" role="alert">{error}</p>}{!error && videos.length === 0 ? <div className="empty-state">No videos in this project yet.</div> : <div className="asset-grid">{videos.map((video) => <Link key={video.id} href={`/admin/projects/${encodeURIComponent(project.id)}/videos/${encodeURIComponent(video.id)}`} className="asset-card"><div className="asset-thumb">{video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" referrerPolicy="no-referrer" /> : <span className="film-glyph" aria-hidden="true">▣</span>}{video.durationMs !== null && <span className="duration-badge">{formatDuration(video.durationMs)}</span>}</div><div className="asset-name" title={video.name}>{video.name}</div><div className="asset-meta">{commentCounts[video.id] ?? 0} comments · {formatSize(video.size)}</div></Link>)}</div>}</div>
+}

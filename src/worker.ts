@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { DriveNotFoundError, assertVideoInRoot, listProjects, listVideos, streamVideo } from './drive'
-import { CommentValidationError, createComment, deleteComment, listComments, updateComment } from './comments'
+import { CommentValidationError, createComment, deleteComment, listComments, listUnresolvedTopLevelCounts, updateComment } from './comments'
 
 type WorkerEnv = Env & { GOOGLE_API_KEY?: string }
 const app = new Hono<{ Bindings: WorkerEnv }>().basePath('/api')
@@ -77,6 +77,15 @@ function commentError(c: Context<{ Bindings: WorkerEnv }>, error: unknown) {
 app.get('/admin/projects/:projectId/videos/:fileId/comments', async (c) => {
   if (!driveConfigured(c.env)) return c.json({ error: 'drive_not_configured' }, 503)
   try { return c.json(await listComments(c.env.DB, await verifiedCommentScope(c))) } catch (error) { return commentError(c, error) }
+})
+
+app.get('/admin/projects/:projectId/comment-counts', async (c) => {
+  if (!driveConfigured(c.env)) return c.json({ error: 'drive_not_configured' }, 503)
+  try {
+    const projectId = c.req.param('projectId')
+    if (!(await listProjects(c.env)).some((project) => project.id === projectId)) return c.json({ error: 'not_found' }, 404)
+    return c.json(await listUnresolvedTopLevelCounts(c.env.DB, projectId))
+  } catch (error) { return commentError(c, error) }
 })
 
 app.post('/admin/projects/:projectId/videos/:fileId/comments', async (c) => {

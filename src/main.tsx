@@ -1,54 +1,61 @@
-import { StrictMode, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { AppShell, Link } from './ui/Shell'
+import { ProjectPage } from './ui/ProjectPage'
+import { ReviewPage } from './ui/ReviewPage'
+import type { Project, Video, VideoIdentity } from './ui/types'
 import './styles.css'
 
 type Health = { ok: boolean; db: boolean }
-type Project = { id: string; name: string }
-type Video = { id: string; name: string; size: number | null; durationMs: number | null; thumbnailUrl: string | null }
-type VideoIdentity = { id: string; name: string; mimeType: string; projectId: string }
-type Comment = { id: string; parentId: string | null; authorName: string; authorClientId: string; body: string; timeMs: number | null; resolved: boolean; createdAt: string; updatedAt: string }
 
-function navigate(path: string) { history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')) }
-function formatDuration(durationMs: number | null): string { if (durationMs === null) return '—'; const seconds = Math.floor(durationMs / 1000); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` }
-function formatTime(seconds: number): string { const minutes = Math.floor(seconds / 60); const remainder = (seconds % 60).toFixed(2).padStart(5, '0'); return `${String(minutes).padStart(2, '0')}:${remainder}` }
-function formatSize(size: number | null): string { if (size === null) return '—'; if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`; return `${(size / (1024 * 1024)).toFixed(1)} MB` }
-function Link({ href, children }: { href: string; children: ReactNode }) { return <a href={href} onClick={(event) => { event.preventDefault(); navigate(href) }}>{children}</a> }
+function usePathname() {
+  const [path, setPath] = useState(location.pathname)
+  useEffect(() => { const onPopState = () => setPath(location.pathname); addEventListener('popstate', onPopState); return () => removeEventListener('popstate', onPopState) }, [])
+  return path
+}
+
+function useProjects() {
+  const [projects, setProjects] = useState<Project[]>([])
+  useEffect(() => { fetch('/api/admin/projects').then((response) => response.ok ? response.json() as Promise<Project[]> : []).then(setProjects).catch(() => setProjects([])) }, [])
+  return projects
+}
 
 function Home() {
-  const [health, setHealth] = useState<Health | null>(null); const [error, setError] = useState<string | null>(null)
+  const [health, setHealth] = useState<Health | null>(null)
+  const [error, setError] = useState<string | null>(null)
   useEffect(() => { fetch('/api/health').then(async (response) => { if (!response.ok) throw new Error(`Health check failed (${response.status})`); return response.json() as Promise<Health> }).then(setHealth).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Health check failed')) }, [])
-  return <main><h1>Frame.io Clone</h1><p>Video review, built on Cloudflare Workers.</p><section aria-live="polite"><strong>API health:</strong>{' '}{health ? JSON.stringify(health) : error ?? 'Checking…'}</section><p><Link href="/admin">Open admin</Link></p></main>
+  return <div className="home-page"><header className="topbar"><Link href="/" className="wordmark">Reel</Link></header><main className="home-card"><div className="eyebrow">Review workspace</div><h1>Keep every cut moving.</h1><p>Simple, focused video review for teams.</p><div className="health-status"><span className={health?.ok ? 'status-dot online' : 'status-dot'} />{health ? 'Workspace online' : error ?? 'Connecting…'}</div><Link href="/admin" className="primary-button">Open projects</Link></main></div>
 }
 
-function AdminIndex() {
-  const [projects, setProjects] = useState<Project[]>([]); const [error, setError] = useState<string | null>(null)
-  useEffect(() => { fetch('/api/admin/projects').then(async (response) => { if (!response.ok) throw new Error((await response.json() as { error?: string }).error ?? 'Unable to load projects'); return response.json() as Promise<Project[]> }).then(setProjects).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load projects')) }, [])
-  return <main><h1>Projects</h1>{error && <p role="alert">{error}</p>}<ul className="project-list">{projects.map((project) => <li key={project.id}><Link href={`/admin/projects/${encodeURIComponent(project.id)}`}>{project.name}</Link></li>)}</ul></main>
+function AdminIndex({ projects }: { projects: Project[] }) {
+  return <div className="page-content"><div className="page-heading"><div><div className="eyebrow">Workspace</div><h1>Projects</h1></div></div>{projects.length === 0 ? <div className="empty-state">No projects available.</div> : <div className="project-list-grid">{projects.map((project) => <Link key={project.id} href={`/admin/projects/${encodeURIComponent(project.id)}`} className="project-tile"><span className="project-tile-mark">{project.name.slice(0, 1).toUpperCase()}</span><strong>{project.name}</strong><span>Open project</span></Link>)}</div>}</div>
 }
 
-function ProjectPage({ projectId }: { projectId: string }) {
-  const [project, setProject] = useState<Project | null>(null); const [videos, setVideos] = useState<Video[]>([]); const [error, setError] = useState<string | null>(null)
-  useEffect(() => { Promise.all([fetch('/api/admin/projects').then((response) => response.json() as Promise<Project[]>), fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/videos`).then(async (response) => { if (!response.ok) throw new Error((await response.json() as { error?: string }).error ?? 'Unable to load videos'); return response.json() as Promise<Video[]> })]).then(([projects, nextVideos]) => { setProject(projects.find((item) => item.id === projectId) ?? { id: projectId, name: projectId }); setVideos(nextVideos) }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load project')) }, [projectId])
-  return <main><p><Link href="/admin">← All projects</Link></p><h1>{project?.name ?? 'Project'}</h1>{error && <p role="alert">{error}</p>}<div className="video-grid">{videos.map((video) => <Link key={video.id} href={`/admin/projects/${encodeURIComponent(projectId)}/videos/${encodeURIComponent(video.id)}`}><article className="video-card">{video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" referrerPolicy="no-referrer" /> : <div className="thumbnail-fallback">Video</div>}<strong>{video.name}</strong><span>{formatDuration(video.durationMs)} · {formatSize(video.size)}</span></article></Link>)}</div></main>
+function ProjectRoute({ project, projectId }: { project: Project; projectId: string }) {
+  const [videos, setVideos] = useState<Video[]>([])
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({})
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => { Promise.all([fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/videos`), fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/comment-counts`)]).then(async ([videoResponse, countResponse]) => { if (!videoResponse.ok) throw new Error('Unable to load project'); setVideos(await videoResponse.json() as Video[]); if (countResponse.ok) setCommentCounts(await countResponse.json() as Record<string, number>) }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load project')) }, [projectId])
+  return <ProjectPage project={project} videos={videos} commentCounts={commentCounts} error={error} />
 }
 
-function VideoPage({ projectId, fileId }: { projectId: string; fileId: string }) {
-  const videoRef = useRef<HTMLVideoElement>(null); const [video, setVideo] = useState<VideoIdentity | null>(null); const [currentTime, setCurrentTime] = useState(0); const [duration, setDuration] = useState(0); const [comments, setComments] = useState<Comment[]>([]); const [error, setError] = useState<string | null>(null); const [commentError, setCommentError] = useState<string | null>(null); const [authorName, setAuthorName] = useState(() => localStorage.getItem('reviewerName') ?? ''); const [composer, setComposer] = useState(''); const [composerTime, setComposerTime] = useState<number | null>(null); const [replyTarget, setReplyTarget] = useState<string | null>(null); const [replyText, setReplyText] = useState('')
-  useEffect(() => { fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/videos/${encodeURIComponent(fileId)}`).then(async (response) => { if (!response.ok) throw new Error((await response.json() as { error?: string }).error ?? 'Unable to load video'); return response.json() as Promise<VideoIdentity> }).then(setVideo).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load video')) }, [projectId, fileId])
-  useEffect(() => { if (!video) return; localStorage.setItem('reviewerName', authorName); if (!localStorage.getItem('reviewerClientId')) localStorage.setItem('reviewerClientId', crypto.randomUUID()) }, [authorName, video])
-  useEffect(() => { let active = true; const load = async () => { if (document.visibilityState !== 'visible') return; const response = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/videos/${encodeURIComponent(fileId)}/comments`); if (response.ok && active) setComments(await response.json() as Comment[]) }; void load(); const timer = window.setInterval(() => void load(), 10000); return () => { active = false; window.clearInterval(timer) } }, [projectId, fileId])
-  useEffect(() => { const onKey = (event: KeyboardEvent) => { const target = event.target as HTMLElement | null; if (target?.matches('input,textarea,select,[contenteditable="true"]')) return; const element = videoRef.current; if (!element) return; if (event.key === ' ') { event.preventDefault(); void (element.paused ? element.play() : element.pause()) } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); element.currentTime = Math.max(0, element.currentTime + (event.key === 'ArrowLeft' ? -5 : 5)) } else if (!element.paused && (event.key === ',' || event.key === '.')) return; else if (event.key === ',' || event.key === '.') { event.preventDefault(); element.currentTime = Math.max(0, element.currentTime + (event.key === ',' ? -1 / 30 : 1 / 30)) } }; window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey) }, [])
-  const seekTo = (timeMs: number | null) => { if (timeMs !== null && videoRef.current) videoRef.current.currentTime = timeMs / 1000 }
-  const commentUrl = `/api/admin/projects/${encodeURIComponent(projectId)}/videos/${encodeURIComponent(fileId)}/comments`
-  const submitComment = async (body: string, timeMs: number | null, parentId?: string) => { const name = authorName.trim(); const clientId = localStorage.getItem('reviewerClientId') ?? crypto.randomUUID(); localStorage.setItem('reviewerClientId', clientId); if (!name) { setCommentError('Enter your name first'); return } if (!body.trim()) return; const response = await fetch(commentUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, timeMs, parentId, authorName: name, clientId }) }); if (!response.ok) { setCommentError('Unable to save comment'); return } const created = await response.json() as Comment; setComments((current) => [...current, created]); setCommentError(null) }
-  const updateComment = async (comment: Comment, patch: { resolved?: boolean }) => { const response = await fetch(`${commentUrl}/${comment.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) }); if (response.ok) setComments((current) => current.map((item) => item.id === comment.id ? { ...item, ...patch } : item)) }
-  const removeComment = async (comment: Comment) => { const response = await fetch(`${commentUrl}/${comment.id}`, { method: 'DELETE' }); if (response.ok) setComments((current) => current.filter((item) => item.id !== comment.id && item.parentId !== comment.id)) }
-  const topLevel = comments.filter((comment) => !comment.parentId)
-  return <main><p><Link href={`/admin/projects/${encodeURIComponent(projectId)}`}>← Back to project</Link></p>{error ? <p role="alert">{error}</p> : video && <><h1>{video.name}</h1><div className="player-layout"><div className="player-column"><video ref={videoRef} controls preload="metadata" playsInline title={video.name} src={`/api/admin/projects/${encodeURIComponent(projectId)}/videos/${encodeURIComponent(video.id)}/stream`} onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)} onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)} /><div className="timeline" aria-label="Comment timeline">{topLevel.filter((comment) => !comment.resolved && comment.timeMs !== null && duration > 0).map((comment) => <button className="timeline-dot" key={comment.id} style={{ left: `${(comment.timeMs! / 1000 / duration) * 100}%` }} onClick={() => seekTo(comment.timeMs)} aria-label={`Go to comment by ${comment.authorName}`} />)}</div><p className="timecode">{formatTime(currentTime)}</p></div><aside className="comments-panel"><label>Your name<input value={authorName} onChange={(event) => { setAuthorName(event.target.value); localStorage.setItem('reviewerName', event.target.value) }} placeholder="Name" /></label><textarea value={composer} onFocus={() => { videoRef.current?.pause(); setComposerTime(Math.round((videoRef.current?.currentTime ?? 0) * 1000)) }} onChange={(event) => setComposer(event.target.value)} onKeyDown={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); void submitComment(composer, composerTime); setComposer(''); setComposerTime(null) } }} placeholder="Add a comment…" />{composerTime !== null && <span className="time-chip">At {formatTime(composerTime / 1000)}</span>}<button onClick={() => { void submitComment(composer, composerTime); setComposer(''); setComposerTime(null) }}>Comment</button>{commentError && <p role="alert">{commentError}</p>}<div className="comments-list">{topLevel.map((comment) => <article className={comment.resolved ? 'comment resolved' : 'comment'} key={comment.id}><button className="comment-body" onClick={() => seekTo(comment.timeMs)}><strong>{comment.authorName}</strong>{comment.timeMs !== null && <small>{formatTime(comment.timeMs / 1000)}</small>}<span>{comment.body}</span></button><div className="comment-actions"><button onClick={() => setReplyTarget(replyTarget === comment.id ? null : comment.id)}>Reply</button><button onClick={() => void updateComment(comment, { resolved: !comment.resolved })}>{comment.resolved ? 'Unresolve' : 'Resolve'}</button><button onClick={() => void removeComment(comment)}>Delete</button></div>{replyTarget === comment.id && <div className="reply-composer"><textarea value={replyText} onChange={(event) => setReplyText(event.target.value)} placeholder="Reply…" onKeyDown={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); void submitComment(replyText, null, comment.id); setReplyText(''); setReplyTarget(null) } }} /><button onClick={() => { void submitComment(replyText, null, comment.id); setReplyText(''); setReplyTarget(null) }}>Reply</button></div>}{comments.filter((reply) => reply.parentId === comment.id).map((reply) => <div className="reply" key={reply.id}><strong>{reply.authorName}</strong><span>{reply.body}</span><button onClick={() => void removeComment(reply)}>Delete</button></div>)}</article>)}</div></aside></div></>}</main>
+function ReviewRoute({ project, projectId, fileId, onLoaded }: { project: Project; projectId: string; fileId: string; onLoaded: (video: VideoIdentity) => void }) {
+  const [video, setVideo] = useState<VideoIdentity | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => { fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/videos/${encodeURIComponent(fileId)}`).then(async (response) => { if (!response.ok) throw new Error('Unable to load video'); return response.json() as Promise<VideoIdentity> }).then((nextVideo) => { setVideo(nextVideo); onLoaded(nextVideo) }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load video')) }, [projectId, fileId, onLoaded])
+  return <ReviewPage project={project} video={video} initialError={error} projectId={projectId} fileId={fileId} />
 }
 
-function usePathname() { const [path, setPath] = useState(location.pathname); useEffect(() => { const onPopState = () => setPath(location.pathname); addEventListener('popstate', onPopState); return () => removeEventListener('popstate', onPopState) }, []); return path }
-function App() { const path = usePathname(); const parts = path.split('/').filter(Boolean); if (parts[0] !== 'admin') return <Home />; if (parts[1] === 'projects' && parts[2] && parts[3] === 'videos' && parts[4]) return <VideoPage projectId={decodeURIComponent(parts[2])} fileId={decodeURIComponent(parts[4])} />; if (parts[1] === 'projects' && parts[2]) return <ProjectPage projectId={decodeURIComponent(parts[2])} />; return <AdminIndex /> }
+function App() {
+  const path = usePathname(); const projects = useProjects(); const parts = path.split('/').filter(Boolean); const [reviewVideo, setReviewVideo] = useState<VideoIdentity | null>(null)
+  useEffect(() => { setReviewVideo(null) }, [path])
+  if (parts[0] !== 'admin') return <Home />
+  const projectId = parts[2] ? decodeURIComponent(parts[2]) : undefined
+  const project = projects.find((item) => item.id === projectId)
+  const isReview = parts[1] === 'projects' && projectId && parts[3] === 'videos' && parts[4]
+  const fileId = isReview ? decodeURIComponent(parts[4]) : undefined
+  const breadcrumb = isReview && project ? <><Link href={`/admin/projects/${encodeURIComponent(project.id)}`}>‹ {project.name}</Link><span>/</span><strong>{reviewVideo?.name ?? 'Loading…'}</strong></> : project ? <><Link href="/admin">Projects</Link><span>/</span><strong>{project.name}</strong></> : <strong>Projects</strong>
+  return <AppShell projects={projects} activeProjectId={projectId} hideSidebar={Boolean(isReview)} breadcrumb={breadcrumb}>{isReview && project && fileId ? <ReviewRoute project={project} projectId={project.id} fileId={fileId} onLoaded={setReviewVideo} /> : project && parts[1] === 'projects' ? <ProjectRoute project={project} projectId={project.id} /> : <AdminIndex projects={projects} />}</AppShell>
+}
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

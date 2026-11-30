@@ -33,7 +33,7 @@ async function driveRequest<T>(env: DriveEnv, url: string): Promise<T> {
 
 async function cachedJson<T>(key: string, load: () => Promise<T>): Promise<T> {
   const cache = caches.default
-  const request = new Request(`https://frameio-clone.invalid/__drive-cache/${encodeURIComponent(key)}`)
+  const request = new Request(`https://reel-cache.invalid/__drive-cache/${encodeURIComponent(key)}`)
   const hit = await cache.match(request)
   if (hit) return await hit.json() as T
   const value = await load()
