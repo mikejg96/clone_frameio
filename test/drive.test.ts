@@ -13,8 +13,6 @@ beforeAll(() => {
   setDriveFetch(async (input) => {
     const url = new URL(input.toString())
     requestedUrls.push(url.toString())
-    if (url.pathname.endsWith('/files/project-1')) return jsonResponse({ id: 'project-1', parents: [root], mimeType: 'application/vnd.google-apps.folder', trashed: false })
-    if (url.pathname.endsWith('/files/outside')) return jsonResponse({ id: 'outside', parents: ['other-root'], mimeType: 'application/vnd.google-apps.folder', trashed: false })
     if (url.pathname.endsWith('/files')) {
       const query = url.searchParams.get('q') ?? ''
       if (query.includes('mimeType =')) return jsonResponse({ files: [{ id: 'project-2', name: 'Zeta' }, { id: 'project-1', name: 'Alpha' }] })
@@ -51,7 +49,7 @@ describe('Google Drive client', () => {
   })
 
   it('returns 503 when the API key is not configured', async () => {
-    const response = await app.fetch(new Request('https://example.com/api/admin/projects'), { ...env, DRIVE_ROOT_FOLDER_ID: root })
+    const response = await app.fetch(new Request('https://example.com/api/admin/projects'), { ...env, DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: undefined })
     expect(response.status).toBe(503)
     expect(await response.json()).toEqual({ error: 'drive_not_configured' })
   })

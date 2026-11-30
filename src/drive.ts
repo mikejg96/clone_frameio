@@ -9,7 +9,7 @@ export class DriveNotFoundError extends Error {
   constructor(message = 'Drive resource not found') { super(message); this.name = 'DriveNotFoundError' }
 }
 
-type GoogleFile = { id: string; name: string; mimeType?: string; size?: string; modifiedTime?: string; thumbnailLink?: string; videoMediaMetadata?: { durationMillis?: string; width?: number; height?: number }; parents?: string[]; trashed?: boolean }
+type GoogleFile = { id: string; name: string; mimeType?: string; size?: string; modifiedTime?: string; thumbnailLink?: string; videoMediaMetadata?: { durationMillis?: string; width?: number; height?: number }; trashed?: boolean }
 type FilesResponse = { files?: GoogleFile[]; nextPageToken?: string }
 
 let requestFetch: typeof fetch = (...args) => fetch(...args)
@@ -61,14 +61,51 @@ export async function listProjects(env: DriveEnv): Promise<Project[]> {
 
 const DRIVE_ID = /^[A-Za-z0-9_-]+$/
 
-async function assertDirectChild(env: DriveEnv, folderId: string, root: string): Promise<void> {
-  if (!DRIVE_ID.test(folderId)) throw new DriveNotFoundError('Invalid Drive id')
-  const data = await driveRequest<GoogleFile>(env, `${DRIVE_API}/files/${encodeURIComponent(folderId)}?${new URLSearchParams({ fields: 'id,parents,mimeType,trashed', supportsAllDrives: 'true', includeItemsFromAllDrives: 'true' })}`)
-  if (data.trashed || data.mimeType !== 'application/vnd.google-apps.folder' || !data.parents?.includes(root)) throw new DriveNotFoundError('Folder is not a direct child of the configured root')
+async function assertProjectInRoot(env: DriveEnv, projectId: string): Promise<Project> {
+  if (!DRIVE_ID.test(projectId)) throw new DriveNotFoundError('Invalid Drive id')
+  const project = (await listProjects(env)).find((item) => item.id === projectId)
+  if (!project) throw new DriveNotFoundError('Project is outside the configured root')
+  return project
+}
+
+export type VideoIdentity = { id: string; name: string; mimeType: string; projectId: string }
+
+export async function assertVideoInRoot(env: DriveEnv, projectId: string, fileId: string): Promise<VideoIdentity> {
+  const root = configuredRoot(env)
+  await assertProjectInRoot(env, projectId)
+  if (!DRIVE_ID.test(fileId)) throw new DriveNotFoundError('Invalid Drive id')
+  return cachedJson(`video-identity:${root}:${projectId}:${fileId}`, async () => {
+    const video = (await listVideos(env, projectId)).find((item) => item.id === fileId)
+    if (!video) throw new DriveNotFoundError('Video is not in the configured project')
+    return { id: video.id, name: video.name, mimeType: video.mimeType, projectId }
+  })
+}
+
+const STREAM_HEADERS = ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']
+
+export async function streamVideo(env: DriveEnv, projectId: string, fileId: string, request: Request): Promise<Response> {
+  await assertVideoInRoot(env, projectId, fileId)
+  const url = new URL(`${DRIVE_API}/files/${encodeURIComponent(fileId)}`)
+  url.searchParams.set('alt', 'media'); url.searchParams.set('supportsAllDrives', 'true'); url.searchParams.set('key', env.GOOGLE_API_KEY!)
+  const headers = new Headers()
+  for (const name of ['range', 'if-range', 'if-none-match']) {
+    const value = request.headers.get(name)
+    if (value) headers.set(name, value)
+  }
+  const upstream = await requestFetch(url, { method: request.method, headers })
+  if (!upstream.ok && ![304, 416].includes(upstream.status)) throw new Error(`Google Drive stream failed (${upstream.status})`)
+  const responseHeaders = new Headers()
+  for (const name of STREAM_HEADERS) {
+    const value = upstream.headers.get(name)
+    if (value) responseHeaders.set(name, value)
+  }
+  responseHeaders.set('cache-control', 'private, max-age=0')
+  if (!responseHeaders.has('accept-ranges')) responseHeaders.set('accept-ranges', 'bytes')
+  return new Response(request.method === 'HEAD' ? null : upstream.body, { status: upstream.status, headers: responseHeaders })
 }
 
 export async function listVideos(env: DriveEnv, folderId: string): Promise<Video[]> {
-  const root = configuredRoot(env); await assertDirectChild(env, folderId, root)
+  const root = configuredRoot(env); await assertProjectInRoot(env, folderId)
   return cachedJson(`videos:${root}:${folderId}`, async () => {
     const files: GoogleFile[] = []; let pageToken: string | undefined
     do {
