@@ -64,10 +64,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .admin-home-option.muted { color: var(--muted); }
 .directory-page { display: grid; flex: 1; min-height: 100%; place-content: center; justify-items: center; gap: 20px; padding: 40px; }
 .directory-page h1 { font-size: 20px; }
-.directory-list { display: grid; gap: 12px; justify-items: center; }
-.directory-row { display: flex; align-items: center; justify-content: center; gap: 40px; }
-.directory-link { color: var(--muted); font-size: 16px; }
-.directory-link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+/* Line tree: folders expand in place; children hang off a vertical rule. */
+.tree, .tree-children { margin: 0; padding: 0; list-style: none; }
+.tree { display: grid; min-width: min(420px, 90vw); gap: 4px; }
+.tree-row { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+.tree-folder { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 16px; text-align: left; }
+.tree-folder:hover { background: var(--raised); }
+.tree-caret { width: 12px; color: var(--muted); font-size: 12px; }
+.tree-children { margin: 2px 0 8px 16px; padding-left: 14px; border-left: 1px solid var(--border); }
+.tree-children li { position: relative; padding: 3px 0; }
+.tree-children li::before { position: absolute; top: 50%; left: -14px; width: 10px; border-top: 1px solid var(--border); content: ''; }
+.tree-file { display: inline-block; padding: 2px 6px; border-radius: 6px; color: var(--muted); font-size: 15px; }
+.tree-file:hover { background: var(--raised); color: var(--text); }
+.tree-note { color: var(--muted); font-size: 13px; }
+.home-dot { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; }
+.home-dot span { width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform .2s ease-out; }
+.home-dot:hover span { transform: scale(.8); }
 .directory-share { display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
 .share-icon { width: 17px; height: 17px; }
 .directory-share:hover { background: var(--raised); color: var(--text); }
