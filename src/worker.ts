@@ -186,6 +186,7 @@ async function streamHandler(c: Ctx, resolveScope: ScopeResolver) {
 app.get('/admin/projects', async (c) => {
   try { return c.json(await listProjects(c.env)) } catch (error) { return authError(c, error) }
 })
+app.get('/admin/config', (c) => c.json({ driveFolderUrl: `https://drive.google.com/drive/folders/${encodeURIComponent(c.env.DRIVE_ROOT_FOLDER_ID)}` }))
 app.get('/admin/projects/:projectId/videos', async (c) => {
   try { return c.json(await listVideos(c.env, c.req.param('projectId'))) } catch (error) { return authError(c, error) }
 })
