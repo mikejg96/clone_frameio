@@ -67,8 +67,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .admin-home-logout { grid-area: 3 / 3; justify-self: center; font-size: 18px; line-height: 1; }
 .admin-home-line { background: var(--muted); opacity: 0; transform: scale(0); transition: opacity .25s ease-out, transform .25s ease-out; }
 .admin-home-menu.open .admin-home-line { opacity: 1; transform: none; }
-.admin-home-menu .admin-home-option { opacity: 0; pointer-events: none; transition: opacity .25s ease-out, color .15s ease-out, background .15s ease-out; }
-.admin-home-menu.open .admin-home-option { opacity: 1; pointer-events: auto; }
+.admin-home-menu .admin-home-option { opacity: 0; pointer-events: none; transition: opacity .3s ease-out, transform .3s ease-out, color .15s ease-out, background .15s ease-out; }
+.admin-home-menu .admin-home-left { transform: translateX(50px); }
+.admin-home-menu .admin-home-right { transform: translateX(-50px); }
+.admin-home-menu .admin-home-logout { transform: translateY(-50px); }
+.admin-home-menu.open .admin-home-option { opacity: 1; pointer-events: auto; transform: none; }
 .admin-home-dot { position: relative; z-index: 1; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--text); transition: transform .25s ease-out; }
 .admin-home-menu.open .admin-home-dot { transform: scale(.45); }
 .admin-home-option { padding: 4px 10px; border-radius: 6px; transition: color .15s ease-out, background .15s ease-out; border: 0; background: transparent; color: var(--text); font-size: 14px; text-transform: lowercase; }
