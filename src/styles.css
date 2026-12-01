@@ -67,6 +67,18 @@ h1 { margin: 0; color: var(--text); font-size: 24px; font-weight: 600; letter-sp
 .status-dot.online { background: #6bd58a; }
 .primary-button, .send-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--accent); color: white; font-weight: 600; }
 .primary-button:hover, .send-button:hover { background: #8d76ff; }
+.secondary-button { min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); color: var(--text); }
+.secondary-button:hover { border-color: #5a5364; }
+.share-control { position: relative; }
+.share-popover { position: absolute; z-index: 10; top: 44px; right: 0; display: grid; width: min(520px, 80vw); gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); }
+.share-link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+.share-link-row input { min-width: 0; padding: 7px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--muted); font-size: 12px; }
+.share-link-row button, .danger-button { padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 12px; }
+.share-link-row button:hover { color: var(--text); }
+.danger-button:hover { border-color: var(--danger); color: var(--danger); }
+.share-invalid { display: grid; min-height: 100dvh; place-content: center; gap: 12px; padding: 24px; background: var(--bg); text-align: center; }
+.share-invalid h1 { font-size: 24px; }
+.share-invalid p { margin: 0; color: var(--muted); }
 
 .review-page { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; background: var(--bg); }
 .review-header { display: flex; align-items: center; gap: 16px; height: 48px; flex: 0 0 48px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
@@ -79,6 +91,7 @@ h1 { margin: 0; color: var(--text); font-size: 24px; font-weight: 600; letter-sp
 .viewer video { display: block; width: 100%; height: 100%; max-height: calc(100vh - 150px); object-fit: contain; background: #000; }
 .control-bar { display: flex; align-items: center; gap: 12px; height: 48px; flex: 0 0 48px; padding-top: 12px; }
 .icon-button { display: grid; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text); font-size: 13px; }
+.control-icon { width: 16px; height: 16px; }
 .icon-button:hover { background: var(--raised); }
 .video-timecode { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .scrubber { position: relative; height: 20px; flex: 1; cursor: pointer; }

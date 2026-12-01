@@ -12,7 +12,9 @@
 		}
 	],
 	"vars": {
-		"DRIVE_ROOT_FOLDER_ID": "1_YqzZ4yuGt7YVflxc-DfFBjZbyIWKSCK"
+		"DRIVE_ROOT_FOLDER_ID": "1_YqzZ4yuGt7YVflxc-DfFBjZbyIWKSCK",
+		"ACCESS_TEAM_DOMAIN": "REPLACE_WITH_ACCESS_TEAM_DOMAIN",
+		"ACCESS_AUD": "REPLACE_WITH_ACCESS_AUD"
 	},
 	"assets": {
 		"binding": "ASSETS",

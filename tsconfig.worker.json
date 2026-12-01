@@ -5,5 +5,5 @@
     "types": ["@cloudflare/vitest-plugin/types"],
     "tsBuildInfoFile": "node_modules/.tmp/worker.tsbuildinfo"
   },
-  "include": ["src/worker.ts", "src/drive.ts", "src/comments.ts", "test", "worker-configuration.d.ts"]
+  "include": ["src/worker.ts", "src/drive.ts", "src/comments.ts", "src/access.ts", "src/shares.ts", "test", "worker-configuration.d.ts"]
 }

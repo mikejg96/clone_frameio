@@ -6,7 +6,7 @@ import { app } from '../src/worker'
 const root = 'comments-root'
 const project = 'project-comments'
 const file = 'video-comments'
-const requestEnv = () => ({ ...env, DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: 'comments-test-key' })
+const requestEnv = () => ({ ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: 'comments-test-key' })
 const endpoint = `/api/admin/projects/${project}/videos/${file}/comments`
 
 function json(value: unknown, init?: ResponseInit) { return new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' }, ...init }) }

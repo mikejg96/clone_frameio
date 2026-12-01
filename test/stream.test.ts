@@ -32,7 +32,7 @@ afterAll(() => setDriveFetch(fetch))
 describe('video streaming', () => {
   it('forwards Range and preserves a 206 content range', async () => {
     upstreamStatus = 206
-    const response = await app.fetch(new Request('https://example.com/api/admin/projects/project-good/videos/video-good/stream', { headers: { Range: 'bytes=0-10', 'If-Range': 'etag-1', 'X-Should-Not-Forward': 'no' } }), { ...env, DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
+    const response = await app.fetch(new Request('https://example.com/api/admin/projects/project-good/videos/video-good/stream', { headers: { Range: 'bytes=0-10', 'If-Range': 'etag-1', 'X-Should-Not-Forward': 'no' } }), { ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
     expect(response.status).toBe(206)
     expect(response.headers.get('content-range')).toBe('bytes 0-10/100')
     expect(mediaHeaders?.get('range')).toBe('bytes=0-10')
@@ -41,7 +41,7 @@ describe('video streaming', () => {
   })
 
   it('returns metadata for a valid video', async () => {
-    const response = await app.fetch(new Request('https://example.com/api/admin/projects/project-good/videos/video-good'), { ...env, DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
+    const response = await app.fetch(new Request('https://example.com/api/admin/projects/project-good/videos/video-good'), { ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ id: 'video-good', name: 'Good.mp4', mimeType: 'video/mp4', projectId: 'project-good' })
   })
@@ -50,13 +50,13 @@ describe('video streaming', () => {
     ['project-outside', 'video-outside'],
     ['project-good', 'video-missing'],
   ])('returns 404 when %s does not authorize %s', async (projectId, fileId) => {
-    const response = await app.fetch(new Request(`https://example.com/api/admin/projects/${projectId}/videos/${fileId}/stream`), { ...env, DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
+    const response = await app.fetch(new Request(`https://example.com/api/admin/projects/${projectId}/videos/${fileId}/stream`), { ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
     expect(response.status).toBe(404)
   })
 
   it('returns a generic 502 for upstream errors without leaking the API key', async () => {
     upstreamStatus = 403
-    const response = await app.fetch(new Request('https://example.com/api/admin/projects/project-good/videos/video-good/stream'), { ...env, DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
+    const response = await app.fetch(new Request('https://example.com/api/admin/projects/project-good/videos/video-good/stream'), { ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
     const body = await response.text()
     expect(response.status).toBe(502)
     expect(body).not.toContain('key=')

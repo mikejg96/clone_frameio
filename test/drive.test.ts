@@ -44,12 +44,12 @@ describe('Google Drive client', () => {
   })
 
   it('rejects folders outside the configured root', async () => {
-    const response = await app.fetch(new Request('https://example.com/api/admin/projects/outside/videos'), { ...env, ...driveEnv() })
+    const response = await app.fetch(new Request('https://example.com/api/admin/projects/outside/videos'), { ...env, DEV_ADMIN_BYPASS: 'true', ...driveEnv() })
     expect(response.status).toBe(404)
   })
 
   it('returns 503 when the API key is not configured', async () => {
-    const response = await app.fetch(new Request('https://example.com/api/admin/projects'), { ...env, DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: undefined })
+    const response = await app.fetch(new Request('https://example.com/api/admin/projects'), { ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: undefined })
     expect(response.status).toBe(503)
     expect(await response.json()).toEqual({ error: 'drive_not_configured' })
   })

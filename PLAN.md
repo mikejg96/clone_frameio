@@ -13,7 +13,7 @@ Simple video review app. Videos live in Google Drive; comments live in Cloudflar
   - Admin: `/admin/*` (UI + API) behind Cloudflare Access; admin can do anything.
   - Stream + API only serve files inside the share link's project folder. Never arbitrary Drive files.
 - **v1 feedback:** timestamped comments, threaded replies, resolve/unresolve, timeline markers. Polling ~10s, no realtime. Out of v1: drawing, versions, notifications.
-- **Secrets:** Google API key as Worker secret `GOOGLE_API_KEY`, root folder id as var `DRIVE_ROOT_FOLDER_ID`; locally in `.dev.vars` (gitignored).
+- **Secrets:** Google API key as Worker secret `GOOGLE_API_KEY`; Access domain/audience as vars `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`; root folder id as var `DRIVE_ROOT_FOLDER_ID`; locally in `.dev.vars` (gitignored). `DEV_ADMIN_BYPASS=true` is local-only.
 - **Tests:** Vitest on the API.
 
 ## Slices (each ends deployable and verified)

@@ -1,7 +1,7 @@
 export type Project = { id: string; name: string }
 export type Video = { id: string; name: string; size: number | null; durationMs: number | null; thumbnailUrl: string | null }
 export type VideoIdentity = { id: string; name: string; mimeType: string; projectId: string }
-export type Comment = { id: string; parentId: string | null; authorName: string; authorClientId: string; body: string; timeMs: number | null; resolved: boolean; createdAt: string; updatedAt: string }
+export type Comment = { id: string; parentId: string | null; authorName: string; body: string; timeMs: number | null; resolved: boolean; createdAt: string; updatedAt: string; mine: boolean }
 
 export function navigate(path: string) {
   history.pushState({}, '', path)
