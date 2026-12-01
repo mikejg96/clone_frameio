@@ -120,8 +120,7 @@ h1 { margin: 0; color: var(--text); font-size: 24px; font-weight: 600; letter-sp
 .share-invalid p { margin: 0; color: var(--muted); }
 .login-page { display: grid; min-height: 100dvh; place-items: center; background: var(--bg); }
 .login-card { display: grid; width: min(360px, calc(100% - 32px)); gap: 12px; padding: 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
-.login-card h1 { font-size: 22px; }
-.login-card p { margin: 0 0 8px; color: var(--muted); }
+.login-card h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: .04em; text-align: center; }
 
 .review-page { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; background: var(--bg); }
 .review-header { display: flex; align-items: center; gap: 16px; height: 48px; flex: 0 0 48px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
