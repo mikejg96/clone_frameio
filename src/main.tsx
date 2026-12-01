@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ActiveShares, AppShell, Link } from './ui/Shell'
+import { ActiveShares, AppShell, Link, ShareIcon } from './ui/Shell'
 import { ProjectPage } from './ui/ProjectPage'
 import { ReviewPage } from './ui/ReviewPage'
 import { ThemeToggle } from './ui/ThemeToggle'
@@ -42,7 +42,7 @@ function AdminIndex() {
 
 function DirectoryIndex({ projects }: { projects: Project[] }) {
   const [shareTarget, setShareTarget] = useState<Project | null>(null)
-  return <div className="directory-page"><h1>Directories</h1>{projects.length === 0 ? <p className="empty-state">No directories available.</p> : <nav className="directory-list" aria-label="Directories">{projects.map((project) => <div className="directory-row" key={project.id}><Link href={'/admin/projects/' + encodeURIComponent(project.id)} className="directory-link">{project.name}</Link><button className="directory-share" onClick={() => setShareTarget(project)}>Share</button></div>)}</nav>}<ActiveShares />{shareTarget && <ShareDialog projectId={shareTarget.id} defaultName={shareTarget.name} onClose={() => setShareTarget(null)} />}</div>
+  return <div className="directory-page"><h1>Directories</h1>{projects.length === 0 ? <p className="empty-state">No directories available.</p> : <nav className="directory-list" aria-label="Directories">{projects.map((project) => <div className="directory-row" key={project.id}><Link href={'/admin/projects/' + encodeURIComponent(project.id)} className="directory-link">{project.name}</Link><button className="directory-share" aria-label={`Share ${project.name}`} title="Share" onClick={() => setShareTarget(project)}><ShareIcon /></button></div>)}</nav>}<ActiveShares />{shareTarget && <ShareDialog projectId={shareTarget.id} defaultName={shareTarget.name} onClose={() => setShareTarget(null)} />}</div>
 }
 
 function ProjectRoute({ project, projectId, apiBase, routeBase, canShare, initialVideos }: { project: Project; projectId: string; apiBase: string; routeBase: string; canShare: boolean; initialVideos?: Video[] }) { const [videos, setVideos] = useState<Video[]>(initialVideos ?? []); const [counts, setCounts] = useState<Record<string, number>>({}); const [error, setError] = useState<string | null>(null); useEffect(() => { if (initialVideos) return; Promise.all([fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/videos`, { headers: clientHeaders() }), fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/comment-counts`, { headers: clientHeaders() })]).then(async ([videoResponse, countResponse]) => { if (!videoResponse.ok) throw new Error('Unable to load directory'); setVideos(await videoResponse.json() as Video[]); if (countResponse.ok) setCounts(await countResponse.json() as Record<string, number>) }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load directory')) }, [projectId, initialVideos]); return <ProjectPage project={project} videos={videos} commentCounts={counts} error={error} apiBase={apiBase} routeBase={routeBase} canShare={canShare} /> }
@@ -57,11 +57,12 @@ function App() {
   if (isShare && !share.data) return <div className="review-loading">Loading review…</div>
   const project = isShare ? share.data!.project : projects.find((item) => item.id === (parts[2] ? decodeURIComponent(parts[2]) : ''))
   if (!project) {
-    if (isAdmin && parts[1] === 'directories') return <AppShell admin breadcrumb={<strong>Directories</strong>} onLogout={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}><DirectoryIndex projects={projects} /></AppShell>
+    if (isAdmin && parts[1] === 'directories') return <AppShell admin breadcrumb={<><Link href="/admin">mike</Link><span>/</span><strong>directories</strong></>} onLogout={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}><DirectoryIndex projects={projects} /></AppShell>
     return <AdminIndex />
   }
   const projectId = project.id; const isVideoLink = isShare && share.data!.link.targetType === 'video'; const isReview = isShare ? (parts[2] === 'videos' && Boolean(parts[3])) || (isVideoLink && parts.length === 2) : parts[1] === 'projects' && Boolean(parts[2]) && parts[3] === 'videos' && Boolean(parts[4]); const fileId = isShare ? (parts[2] === 'videos' ? decodeURIComponent(parts[3]) : share.data!.videos[0]?.id ?? '') : (isReview ? decodeURIComponent(parts[4]) : '')
-  const apiBase = isShare ? `/api/s/${encodeURIComponent(token!)}` : '/api/admin'; const routeBase = isShare ? `/s/${encodeURIComponent(token!)}` : `/admin/projects/${encodeURIComponent(project.id)}`; const breadcrumb = isReview ? (isVideoLink ? <strong>{reviewVideo?.name ?? project.name}</strong> : <><Link href={routeBase}>‹ {project.name}</Link><span>/</span><strong>{reviewVideo?.name ?? 'Loading…'}</strong></>) : <><Link href={isShare ? routeBase : '/admin'}>{isShare ? '‹' : 'Directories'}</Link><span>/</span><strong>{project.name}</strong></>
+  const apiBase = isShare ? `/api/s/${encodeURIComponent(token!)}` : '/api/admin'; const routeBase = isShare ? `/s/${encodeURIComponent(token!)}` : `/admin/projects/${encodeURIComponent(project.id)}`; const adminRoot = <><Link href="/admin">mike</Link><span>/</span><Link href="/admin/directories">directories</Link><span>/</span></>
+  const breadcrumb = isReview ? (isVideoLink ? <strong>{reviewVideo?.name ?? project.name}</strong> : <>{!isShare && adminRoot}<Link href={routeBase}>{project.name}</Link><span>/</span><strong>{reviewVideo?.name ?? 'Loading…'}</strong></>) : isShare ? <><Link href={routeBase}>‹</Link><span>/</span><strong>{project.name}</strong></> : <>{adminRoot}<strong>{project.name}</strong></>
   if (isShare && isReview && fileId) {
     return <div className="reviewer-review"><ThemeToggle /><ReviewRoute project={project} projectId={projectId} fileId={fileId} apiBase={apiBase} backHref={routeBase} onLoaded={setReviewVideo} canShare={false} commentsEnabled={share.data!.link.allowComments} showBack={!isVideoLink} /></div>
   }
