@@ -1,6 +1,10 @@
 export type CommentScope = { projectId: string; fileId: string }
-export type CommentRecord = { id: string; parentId: string | null; authorName: string; body: string; timeMs: number | null; resolved: boolean; createdAt: string; updatedAt: string; mine: boolean }
-export type CreateCommentInput = { body?: unknown; timeMs?: unknown; parentId?: unknown; authorName?: unknown; clientId?: unknown }
+export type Annotation = {
+  v: 1
+  shapes: Array<Record<string, unknown>>
+}
+export type CommentRecord = { id: string; parentId: string | null; authorName: string; body: string; timeMs: number | null; resolved: boolean; createdAt: string; updatedAt: string; mine: boolean; annotation: Annotation | null }
+export type CreateCommentInput = { body?: unknown; timeMs?: unknown; parentId?: unknown; authorName?: unknown; clientId?: unknown; annotation?: unknown }
 export type UpdateCommentInput = { body?: unknown; resolved?: unknown }
 
 export class CommentValidationError extends Error {
@@ -35,6 +39,10 @@ const integerTime = (value: unknown): number => {
 }
 
 function mapRow(row: Record<string, unknown>, clientId?: string): CommentRecord {
+  let annotation: Annotation | null = null
+  if (typeof row.annotation === 'string' && row.annotation) {
+    try { annotation = JSON.parse(row.annotation) as Annotation } catch { annotation = null }
+  }
   return {
     id: String(row.id),
     parentId: row.parent_id === null ? null : String(row.parent_id),
@@ -45,10 +53,60 @@ function mapRow(row: Record<string, unknown>, clientId?: string): CommentRecord 
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     mine: Boolean(clientId && row.author_client_id === clientId),
+    annotation,
   }
 }
 
-const selectFields = 'id,parent_id,author_name,author_client_id,body,time_ms,resolved,created_at,updated_at'
+const selectFields = 'id,parent_id,author_name,author_client_id,body,time_ms,resolved,created_at,updated_at,annotation'
+
+const annotationColors = new Set(['#ff4d4f', '#ffc53d', '#73d13d', '#40a9ff', '#ffffff'])
+
+function coordinate(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) throw new CommentValidationError('annotation')
+  return value
+}
+
+function point(value: unknown): [number, number] {
+  if (!Array.isArray(value) || value.length !== 2) throw new CommentValidationError('annotation')
+  return [coordinate(value[0]), coordinate(value[1])]
+}
+
+function validateAnnotation(value: unknown, topLevel: boolean): string | null {
+  if (value === undefined || value === null || value === '') return null
+  if (!topLevel || typeof value !== 'object' || Array.isArray(value)) throw new CommentValidationError('annotation')
+  const annotation = value as { v?: unknown; shapes?: unknown }
+  if (annotation.v !== 1 || !Array.isArray(annotation.shapes) || annotation.shapes.length > 50) throw new CommentValidationError('annotation')
+  const clean: Array<Record<string, unknown>> = []
+  for (const shapeValue of annotation.shapes) {
+    if (!shapeValue || typeof shapeValue !== 'object' || Array.isArray(shapeValue)) throw new CommentValidationError('annotation')
+    const shape = shapeValue as Record<string, unknown>
+    if (typeof shape.c !== 'string' || !annotationColors.has(shape.c) || typeof shape.w !== 'number' || !Number.isFinite(shape.w) || shape.w < 1 || shape.w > 8) throw new CommentValidationError('annotation')
+    if (shape.t === 'pen') {
+      if (!Array.isArray(shape.pts) || shape.pts.length > 500) throw new CommentValidationError('annotation')
+      shape.pts.forEach(point)
+      clean.push({ t: 'pen', c: shape.c, w: shape.w, pts: shape.pts })
+      continue
+    }
+    if (shape.t === 'arrow') {
+      point(shape.from)
+      point(shape.to)
+      clean.push({ t: 'arrow', c: shape.c, w: shape.w, from: shape.from, to: shape.to })
+      continue
+    }
+    if (shape.t === 'rect') {
+      coordinate(shape.x)
+      coordinate(shape.y)
+      coordinate(shape.w2)
+      coordinate(shape.h)
+      clean.push({ t: 'rect', c: shape.c, w: shape.w, x: shape.x, y: shape.y, w2: shape.w2, h: shape.h })
+      continue
+    }
+    throw new CommentValidationError('annotation')
+  }
+  const serialized = JSON.stringify({ v: 1, shapes: clean })
+  if (new TextEncoder().encode(serialized).byteLength > 20_000) throw new CommentValidationError('annotation')
+  return serialized
+}
 
 export async function listComments(db: D1Database, scope: CommentScope, clientId?: string): Promise<CommentRecord[]> {
   const result = await db
@@ -80,7 +138,7 @@ export async function countComments(db: D1Database, projectId: string, fileId?: 
 
 export async function createComment(db: D1Database, scope: CommentScope, input: CreateCommentInput): Promise<CommentRecord> {
   const body = trimString(input.body, 'body', 5000)
-  const authorName = trimString(input.authorName, 'authorName', 80)
+  const authorName = input.authorName === undefined || input.authorName === null ? '' : trimString(input.authorName, 'authorName', 80, 0)
   const clientId = trimString(input.clientId, 'clientId', 100, 8)
   const parentId = input.parentId === undefined || input.parentId === null || input.parentId === '' ? null : trimString(input.parentId, 'parentId', 100)
   let timeMs: number | null
@@ -95,11 +153,12 @@ export async function createComment(db: D1Database, scope: CommentScope, input: 
   } else {
     timeMs = integerTime(input.timeMs)
   }
+  const annotation = validateAnnotation(input.annotation, !parentId)
   const now = new Date().toISOString()
   const id = crypto.randomUUID()
   await db
-    .prepare('INSERT INTO comments (id, project_id, file_id, parent_id, author_name, author_client_id, body, time_ms, resolved, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)')
-    .bind(id, scope.projectId, scope.fileId, parentId, authorName, clientId, body, timeMs, now, now)
+    .prepare('INSERT INTO comments (id, project_id, file_id, parent_id, author_name, author_client_id, body, time_ms, resolved, created_at, updated_at, annotation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
+    .bind(id, scope.projectId, scope.fileId, parentId, authorName, clientId, body, timeMs, now, now, annotation)
     .run()
   const row = await db.prepare(`SELECT ${selectFields} FROM comments WHERE id = ?`).bind(id).first<Record<string, unknown>>()
   if (!row) throw new Error('Comment insert failed')

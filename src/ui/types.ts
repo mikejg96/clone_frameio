@@ -1,7 +1,9 @@
 export type Project = { id: string; name: string }
 export type Video = { id: string; name: string; size: number | null; durationMs: number | null; thumbnailUrl: string | null }
 export type VideoIdentity = { id: string; name: string; mimeType: string; projectId: string }
-export type Comment = { id: string; parentId: string | null; authorName: string; body: string; timeMs: number | null; resolved: boolean; createdAt: string; updatedAt: string; mine: boolean }
+export type AnnotationShape = { t: 'pen'; c: string; w: number; pts: [number, number][] } | { t: 'arrow'; c: string; w: number; from: [number, number]; to: [number, number] } | { t: 'rect'; c: string; w: number; x: number; y: number; w2: number; h: number }
+export type Annotation = { v: 1; shapes: AnnotationShape[] }
+export type Comment = { id: string; parentId: string | null; authorName: string; body: string; timeMs: number | null; resolved: boolean; createdAt: string; updatedAt: string; mine: boolean; annotation: Annotation | null }
 
 export function navigate(path: string) {
   history.pushState({}, '', path)
