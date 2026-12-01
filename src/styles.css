@@ -70,11 +70,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .tree-row { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
 .tree-folder { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 16px; text-align: left; }
 .tree-folder:hover { background: var(--raised); }
-.tree-caret { width: 12px; color: var(--muted); font-size: 12px; }
+.tree-icon { width: 17px; height: 17px; flex: none; color: var(--muted); }
 .tree-children { margin: 2px 0 8px 16px; padding-left: 14px; border-left: 1px solid var(--border); }
 .tree-children li { position: relative; padding: 3px 0; }
 .tree-children li::before { position: absolute; top: 50%; left: -14px; width: 10px; border-top: 1px solid var(--border); content: ''; }
-.tree-file { display: inline-block; padding: 2px 6px; border-radius: 6px; color: var(--muted); font-size: 15px; }
+.tree-file { display: inline-flex; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 6px; color: var(--muted); font-size: 15px; }
 .tree-file:hover { background: var(--raised); color: var(--text); }
 .tree-note { color: var(--muted); font-size: 13px; }
 .home-dot { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; }
@@ -231,8 +231,7 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .annotation-pencil { margin-right: 5px; color: var(--accent); }
 .time-pill { display: inline-block; margin: 0 6px 0 0; padding: 2px 0; border: 0; background: transparent; color: var(--timestamp); font-size: 11px; font-variant-numeric: tabular-nums; vertical-align: baseline; }
 .review-comment p { margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
-.comment-actions { display: flex; gap: 8px; opacity: 0; transition: opacity .15s ease; }
-.review-comment:hover .comment-actions, .review-comment:focus-within .comment-actions { opacity: 1; }
+.comment-actions { display: flex; gap: 8px; }
 .comment-actions button, .reply-item button { padding: 3px 7px; border: 0; background: transparent; color: var(--muted); font-size: 11px; }
 .comment-actions button:hover, .reply-item button:hover { color: var(--text); }
 .reply-item { margin: 12px 0 0 12px; padding: 8px 0 0 12px; border-left: 1px solid var(--border); }
