@@ -65,9 +65,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .admin-home-option.muted { color: var(--muted); }
 .directory-page { display: grid; flex: 1; min-height: 100%; place-content: center; justify-items: center; gap: 20px; padding: 40px; }
 .directory-page h1 { font-size: 20px; }
+/* Home dot and theme toggle sit on the tree's own edges: one borderless box. */
+.directory-box { display: grid; gap: 20px; min-width: min(420px, 90vw); }
+.directory-box h1 { text-align: center; }
+.directory-bar { display: flex; align-items: center; justify-content: space-between; }
+.directory-bar .home-dot { margin-left: 4px; }
 /* Line tree: folders expand in place; children hang off a vertical rule. */
 .tree, .tree-children { margin: 0; padding: 0; list-style: none; }
-.tree { display: grid; min-width: min(420px, 90vw); gap: 4px; }
+.tree { display: grid; gap: 4px; }
 .tree-row { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
 .tree-folder { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 16px; text-align: left; }
 .tree-folder:hover { background: var(--raised); }
