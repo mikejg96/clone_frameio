@@ -33,12 +33,13 @@ function AdminIndex() {
 
   return <div className="admin-home"><div className="admin-home-group" onMouseEnter={() => setMenuOpen(true)} onMouseLeave={() => setMenuOpen(false)} onFocusCapture={() => setMenuOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false) }}>
     <div className={`admin-home-menu ${menuOpen ? 'open' : ''}`}>
+      <Link className="admin-home-option admin-home-left" tabIndex={menuOpen ? 0 : -1} href="/admin/directories">mike</Link>
+      <span className="admin-home-line admin-home-line-left" aria-hidden="true" />
       <button className="admin-home-dot" aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((current) => !current)} />
-      <div className="admin-home-options">
-        <Link className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href="/admin/directories">mike</Link>
-        {driveFolderUrl ? <a className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href={driveFolderUrl} target="_blank" rel="noopener noreferrer">drive</a> : <span className="admin-home-option muted">drive</span>}
-        <button className="admin-home-option" tabIndex={menuOpen ? 0 : -1} onClick={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}>log out</button>
-      </div>
+      <span className="admin-home-line admin-home-line-right" aria-hidden="true" />
+      {driveFolderUrl ? <a className="admin-home-option admin-home-right" tabIndex={menuOpen ? 0 : -1} href={driveFolderUrl} target="_blank" rel="noopener noreferrer">drive</a> : <span className="admin-home-option admin-home-right muted">drive</span>}
+      <span className="admin-home-line admin-home-line-down" aria-hidden="true" />
+      <button className="admin-home-option admin-home-logout" tabIndex={menuOpen ? 0 : -1} aria-label="Log out" title="Log out" onClick={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}>×</button>
     </div>
   </div></div>
 }
