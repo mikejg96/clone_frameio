@@ -88,8 +88,24 @@ describe('admin password', () => {
     for (let i = 0; i < 5; i++) expect((await login({ password: 'wrong' })).status).toBe(401)
     expect((await login({ password: 'wrong' })).status).toBe(429)
     expect((await login({ password })).status).toBe(429)
-    const otherIp = await login({ password }, {}, { Origin: origin, 'CF-Connecting-IP': '198.51.100.9' })
-    expect(otherIp.status).toBe(204)
+    const sameNetwork = await login({ password }, {}, { Origin: origin, 'CF-Connecting-IP': '203.0.113.99' })
+    expect(sameNetwork.status).toBe(429)
+    const otherNetwork = await login({ password }, {}, { Origin: origin, 'CF-Connecting-IP': '198.51.100.9' })
+    expect(otherNetwork.status).toBe(204)
+  })
+
+  it('pauses all logins after 50 failures site-wide', async () => {
+    for (let i = 0; i < 50; i++) {
+      await login({ password: 'wrong' }, {}, { Origin: origin, 'CF-Connecting-IP': `10.${i}.0.1` })
+    }
+    expect((await login({ password }, {}, { Origin: origin, 'CF-Connecting-IP': '192.0.2.1' })).status).toBe(429)
+  })
+
+  it('groups IPv6 addresses by /64', async () => {
+    const { clientNetwork } = await import('../src/auth')
+    expect(clientNetwork('2001:db8:1:2:aaaa::1')).toBe(clientNetwork('2001:db8:1:2:bbbb:cccc:dddd:eeee'))
+    expect(clientNetwork('2001:db8:1:2::1')).not.toBe(clientNetwork('2001:db8:1:3::1'))
+    expect(clientNetwork('203.0.113.7')).toBe('203.0.113.0/24')
   })
 
   it('a successful login resets the failure count', async () => {

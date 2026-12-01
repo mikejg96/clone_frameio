@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
-import { authConfigured, clearSessionCookie, createSession, passwordMatches, readSession, sessionCookie, validSession, isLockedOut, recordFailure, clearFailures } from './auth'
+import { authConfigured, clearSessionCookie, createSession, passwordMatches, readSession, sessionCookie, validSession, isLockedOut, recordFailure, clearFailures, clientNetwork } from './auth'
 import { CommentForbiddenError, CommentsDisabledError, CommentValidationError, countComments, createComment, deleteComment, listComments, listUnresolvedTopLevelCounts, updateComment } from './comments'
 import { assertVideoInRoot, DriveNotFoundError, listProjects, listVideos, streamVideo } from './drive'
 import { create as createShare, list as listShares, parseExpiry, resolve as resolveShare, revoke as revokeShare, ShareValidationError, touch as touchShare, update as updateShare } from './shares'
@@ -70,7 +70,7 @@ app.get('/health', async (c) => {
 
 app.post('/auth/login', async (c) => {
   if (!authConfigured(c.env)) return c.json({ error: 'admin_auth_not_configured' }, 503)
-  const ip = c.req.header('CF-Connecting-IP') ?? 'unknown'
+  const ip = clientNetwork(c.req.header('CF-Connecting-IP') ?? 'unknown')
   if (await isLockedOut(c.env.DB, ip)) return c.json({ error: 'rate_limited' }, 429)
   const body = await c.req.json<{ password?: unknown }>().catch(() => ({}) as { password?: unknown })
   if (typeof body.password !== 'string' || !(await passwordMatches(body.password, c.env.ADMIN_PASSWORD!))) {

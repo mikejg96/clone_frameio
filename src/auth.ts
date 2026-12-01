@@ -65,15 +65,36 @@ export function readSession(request: Request): string | null {
 }
 
 const MAX_FAILURES = 5
+const MAX_GLOBAL_FAILURES = 50
 const LOCKOUT_MS = 10 * 60_000
 
-/** True when this IP has used up its failed attempts and the lockout window is still open. */
+/**
+ * Groups addresses by network so rotating addresses from one provider share a counter:
+ * IPv4 by /24, IPv6 by /64.
+ */
+export function clientNetwork(ip: string): string {
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return ip.split('.').slice(0, 3).join('.') + '.0/24'
+  if (ip.includes(':')) {
+    const [head] = ip.split('::')
+    const groups = head.split(':').filter(Boolean)
+    while (groups.length < 4) groups.push('0')
+    return groups.slice(0, 4).join(':') + '::/64'
+  }
+  return ip
+}
+
+/** True when this network has used up its failed attempts, or the whole site has seen too many, within the window. */
 export async function isLockedOut(db: D1Database, ip: string): Promise<boolean> {
   const row = await db
     .prepare('SELECT count FROM login_failures WHERE ip = ? AND window_ends_at > ?')
     .bind(ip, new Date().toISOString())
     .first<{ count: number }>()
-  return Boolean(row && row.count >= MAX_FAILURES)
+  if (row && row.count >= MAX_FAILURES) return true
+  const total = await db
+    .prepare('SELECT COALESCE(SUM(count), 0) AS total FROM login_failures WHERE window_ends_at > ?')
+    .bind(new Date().toISOString())
+    .first<{ total: number }>()
+  return Number(total?.total ?? 0) >= MAX_GLOBAL_FAILURES
 }
 
 /** Counts a failed attempt; a fresh 10-minute window starts when the previous one has ended. */
