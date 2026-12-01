@@ -68,7 +68,7 @@ describe('comments', () => {
   })
 
   it('allows an empty body only when an annotation is present', async () => {
-    const annotation = { v: 1, shapes: [{ t: 'rect', c: '#ff4d4f', w: 3, x: 0.1, y: 0.1, w2: 0.4, h: 0.3 }] }
+    const annotation = { v: 1, shapes: [{ t: 'rect', c: '#ff0000', w: 3, x: 0.1, y: 0.1, w2: 0.4, h: 0.3 }] }
     const withDrawing = await post({ body: '   ', annotation, timeMs: 0, clientId: 'client-drawing-1234' })
     expect(withDrawing.status).toBe(201)
     expect(await withDrawing.json()).toMatchObject({ body: '', annotation })

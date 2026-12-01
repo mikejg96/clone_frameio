@@ -59,7 +59,7 @@ function mapRow(row: Record<string, unknown>, clientId?: string): CommentRecord 
 
 const selectFields = 'id,parent_id,author_name,author_client_id,body,time_ms,resolved,created_at,updated_at,annotation'
 
-const annotationColors = new Set(['#ff4d4f', '#ffc53d', '#73d13d', '#40a9ff', '#ffffff'])
+const annotationColors = new Set(['#ff0000', '#000000', '#ffffff'])
 
 function coordinate(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) throw new CommentValidationError('annotation')

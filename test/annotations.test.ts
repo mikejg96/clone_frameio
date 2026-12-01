@@ -15,8 +15,8 @@ const commentsPath = `/api/admin/projects/${project}/videos/${file}/comments`
 const valid = {
   v: 1,
   shapes: [
-    { t: 'pen', c: '#ff4d4f', w: 3, pts: [[0.1, 0.1], [0.2, 0.25]] },
-    { t: 'arrow', c: '#40a9ff', w: 4, from: [0.5, 0.5], to: [0.6, 0.4] },
+    { t: 'pen', c: '#ff0000', w: 3, pts: [[0.1, 0.1], [0.2, 0.25]] },
+    { t: 'arrow', c: '#000000', w: 4, from: [0.5, 0.5], to: [0.6, 0.4] },
     { t: 'rect', c: '#ffffff', w: 2, x: 0.3, y: 0.3, w2: 0.2, h: 0.1 },
   ],
 }
@@ -67,6 +67,7 @@ describe('annotations', () => {
 
   it.each([
     ['bad colour', { v: 1, shapes: [{ ...valid.shapes[1], c: '#123456' }] }],
+    ['old colour', { v: 1, shapes: [{ ...valid.shapes[1], c: '#40a9ff' }] }],
     ['coordinate outside 0..1', { v: 1, shapes: [{ ...valid.shapes[1], to: [1.5, 0.2] }] }],
     ['unknown shape', { v: 1, shapes: [{ t: 'circle', c: '#ffffff', w: 2 }] }],
     ['width out of range', { v: 1, shapes: [{ ...valid.shapes[2], w: 20 }] }],
