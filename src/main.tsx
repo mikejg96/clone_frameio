@@ -33,9 +33,12 @@ function AdminIndex() {
 
   return <div className="admin-home"><div className="admin-home-group" onMouseEnter={() => setMenuOpen(true)} onMouseLeave={() => setMenuOpen(false)} onFocusCapture={() => setMenuOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false) }}>
     <div className={`admin-home-menu ${menuOpen ? 'open' : ''}`}>
-      <div className="admin-home-option-side admin-home-option-left"><Link className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href="/admin/directories">mike</Link></div>
-      <button className="admin-home-dot" aria-label={menuOpen ? 'Log out' : 'Open menu'} title={menuOpen ? 'Log out' : undefined} aria-expanded={menuOpen} onClick={() => { if (!menuOpen) { setMenuOpen(true); return } void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }} />
-      <div className="admin-home-option-side admin-home-option-right">{driveFolderUrl ? <a className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href={driveFolderUrl} target="_blank" rel="noopener noreferrer">drive</a> : <span className="admin-home-option muted">drive</span>}</div>
+      <button className="admin-home-dot" aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((current) => !current)} />
+      <div className="admin-home-options">
+        <Link className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href="/admin/directories">mike</Link>
+        {driveFolderUrl ? <a className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href={driveFolderUrl} target="_blank" rel="noopener noreferrer">drive</a> : <span className="admin-home-option muted">drive</span>}
+        <button className="admin-home-option" tabIndex={menuOpen ? 0 : -1} onClick={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}>log out</button>
+      </div>
     </div>
   </div></div>
 }
