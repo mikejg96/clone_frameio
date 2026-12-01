@@ -173,10 +173,15 @@ h1 { margin: 0; color: var(--text); font-size: 24px; font-weight: 600; letter-sp
 .name-field { display: grid; gap: 4px; margin-bottom: 8px; color: var(--muted); font-size: 11px; }
 .name-field input, .composer textarea { width: 100%; border: 1px solid var(--border); border-radius: 6px; outline: none; background: var(--bg); }
 .name-field input { padding: 7px 9px; }
-.composer-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-.composer textarea { min-height: 52px; padding: 9px; resize: vertical; }
-.composer-time { align-self: start; padding: 5px 0; color: #b7aaff; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.send-button { min-height: 34px; align-self: center; }
+.composer-box { border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.composer-box:focus-within { border-color: var(--accent); }
+.composer .composer-box textarea { display: block; min-height: 56px; padding: 10px 12px 4px; border: 0; background: transparent; resize: none; }
+.composer-tools { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; }
+.composer-time { margin-right: auto; color: #b7aaff; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.draw-button { width: 32px; height: 32px; color: var(--muted); }
+.draw-button svg { width: 18px; height: 18px; }
+.draw-button.selected { background: var(--raised); color: var(--accent); }
+.send-button { min-height: 32px; }
 .review-loading, .review-error { display: grid; min-height: 100vh; place-content: center; gap: 12px; background: var(--bg); color: var(--muted); text-align: center; }
 .viewer { position: relative; }
 .video-loading { position: absolute; top: 50%; left: 50%; color: #ececf199; font-size: 14px; pointer-events: none; transform: translate(-50%, -50%); }
