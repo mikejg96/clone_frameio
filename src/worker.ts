@@ -1,11 +1,11 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
-import { authConfigured, clearSessionCookie, createSession, passwordMatches, readSession, sessionCookie, validSession } from './auth'
+import { authConfigured, clearSessionCookie, createSession, passwordMatches, readSession, sessionCookie, validSession, isLockedOut, recordFailure, clearFailures } from './auth'
 import { CommentForbiddenError, CommentsDisabledError, CommentValidationError, countComments, createComment, deleteComment, listComments, listUnresolvedTopLevelCounts, updateComment } from './comments'
 import { assertVideoInRoot, DriveNotFoundError, listProjects, listVideos, streamVideo } from './drive'
 import { create as createShare, list as listShares, parseExpiry, resolve as resolveShare, revoke as revokeShare, ShareValidationError, touch as touchShare, update as updateShare } from './shares'
 
-type WorkerEnv = Env & { GOOGLE_API_KEY?: string; ADMIN_PASSWORD?: string; DEV_ADMIN_BYPASS?: string; LOGIN_LIMITER?: RateLimit }
+type WorkerEnv = Env & { GOOGLE_API_KEY?: string; ADMIN_PASSWORD?: string; DEV_ADMIN_BYPASS?: string }
 type Scope = { projectId: string; fileId: string }
 type Ctx = Context<{ Bindings: WorkerEnv }>
 type ScopeResolver = (c: Ctx) => Promise<Scope>
@@ -70,9 +70,14 @@ app.get('/health', async (c) => {
 
 app.post('/auth/login', async (c) => {
   if (!authConfigured(c.env)) return c.json({ error: 'admin_auth_not_configured' }, 503)
-  if (c.env.LOGIN_LIMITER && !(await c.env.LOGIN_LIMITER.limit({ key: c.req.header('CF-Connecting-IP') ?? 'unknown' })).success) return c.json({ error: 'rate_limited' }, 429)
+  const ip = c.req.header('CF-Connecting-IP') ?? 'unknown'
+  if (await isLockedOut(c.env.DB, ip)) return c.json({ error: 'rate_limited' }, 429)
   const body = await c.req.json<{ password?: unknown }>().catch(() => ({}) as { password?: unknown })
-  if (typeof body.password !== 'string' || !(await passwordMatches(body.password, c.env.ADMIN_PASSWORD!))) return c.json({ error: 'invalid_password' }, 401)
+  if (typeof body.password !== 'string' || !(await passwordMatches(body.password, c.env.ADMIN_PASSWORD!))) {
+    await recordFailure(c.env.DB, ip)
+    return c.json({ error: 'invalid_password' }, 401)
+  }
+  await clearFailures(c.env.DB, ip)
   const response = new Response(null, { status: 204 })
   response.headers.set('Set-Cookie', sessionCookie(await createSession(c.env.ADMIN_PASSWORD!)))
   return response

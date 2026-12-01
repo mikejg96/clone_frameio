@@ -63,3 +63,34 @@ export function clearSessionCookie(): string {
 export function readSession(request: Request): string | null {
   return request.headers.get('cookie')?.match(/(?:^|;\s*)reel_admin=([^;]+)/)?.[1] ?? null
 }
+
+const MAX_FAILURES = 5
+const LOCKOUT_MS = 10 * 60_000
+
+/** True when this IP has used up its failed attempts and the lockout window is still open. */
+export async function isLockedOut(db: D1Database, ip: string): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT count FROM login_failures WHERE ip = ? AND window_ends_at > ?')
+    .bind(ip, new Date().toISOString())
+    .first<{ count: number }>()
+  return Boolean(row && row.count >= MAX_FAILURES)
+}
+
+/** Counts a failed attempt; a fresh 10-minute window starts when the previous one has ended. */
+export async function recordFailure(db: D1Database, ip: string): Promise<void> {
+  const now = new Date()
+  const windowEnd = new Date(now.getTime() + LOCKOUT_MS).toISOString()
+  await db
+    .prepare(
+      `INSERT INTO login_failures (ip, count, window_ends_at) VALUES (?1, 1, ?2)
+       ON CONFLICT(ip) DO UPDATE SET
+         count = CASE WHEN window_ends_at > ?3 THEN count + 1 ELSE 1 END,
+         window_ends_at = CASE WHEN window_ends_at > ?3 THEN window_ends_at ELSE ?2 END`,
+    )
+    .bind(ip, windowEnd, now.toISOString())
+    .run()
+}
+
+export async function clearFailures(db: D1Database, ip: string): Promise<void> {
+  await db.prepare('DELETE FROM login_failures WHERE ip = ?').bind(ip).run()
+}

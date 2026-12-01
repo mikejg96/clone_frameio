@@ -1,5 +1,5 @@
-import { env } from 'cloudflare:test'
-import { describe, expect, it } from 'vitest'
+import { applyD1Migrations, env } from 'cloudflare:test'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { app } from '../src/worker'
 
 const origin = 'https://example.com'
@@ -8,11 +8,17 @@ const authEnv = (overrides: Record<string, unknown> = {}) => ({
   ...env,
   ADMIN_PASSWORD: password,
   DEV_ADMIN_BYPASS: undefined,
-  LOGIN_LIMITER: undefined,
   ...overrides,
 })
 
-function login(body: unknown, overrides: Record<string, unknown> = {}, headers: Record<string, string> = { Origin: origin }) {
+beforeAll(async () => {
+  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS)
+})
+beforeEach(async () => {
+  await env.DB.exec('DELETE FROM login_failures')
+})
+
+function login(body: unknown, overrides: Record<string, unknown> = {}, headers: Record<string, string> = { Origin: origin, 'CF-Connecting-IP': '203.0.113.7' }) {
   return app.fetch(
     new Request(`${origin}/api/auth/login`, {
       method: 'POST',
@@ -78,9 +84,24 @@ describe('admin password', () => {
     expect((await login({ password }, {}, { Origin: 'https://evil.example' })).status).toBe(403)
   })
 
-  it('rate limits login', async () => {
-    const LOGIN_LIMITER = { limit: async () => ({ success: false }) }
-    expect((await login({ password }, { LOGIN_LIMITER })).status).toBe(429)
+  it('locks an IP out after 5 wrong passwords, even for the right one', async () => {
+    for (let i = 0; i < 5; i++) expect((await login({ password: 'wrong' })).status).toBe(401)
+    expect((await login({ password: 'wrong' })).status).toBe(429)
+    expect((await login({ password })).status).toBe(429)
+    const otherIp = await login({ password }, {}, { Origin: origin, 'CF-Connecting-IP': '198.51.100.9' })
+    expect(otherIp.status).toBe(204)
+  })
+
+  it('a successful login resets the failure count', async () => {
+    for (let i = 0; i < 4; i++) await login({ password: 'wrong' })
+    expect((await login({ password })).status).toBe(204)
+    for (let i = 0; i < 4; i++) expect((await login({ password: 'wrong' })).status).toBe(401)
+  })
+
+  it('the lockout ends when the window expires', async () => {
+    for (let i = 0; i < 5; i++) await login({ password: 'wrong' })
+    await env.DB.prepare('UPDATE login_failures SET window_ends_at = ?').bind('2000-01-01T00:00:00.000Z').run()
+    expect((await login({ password })).status).toBe(204)
   })
 
   it('reports not configured when no password is set', async () => {
