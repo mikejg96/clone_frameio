@@ -79,13 +79,6 @@ h1 { margin: 0; color: var(--text); font-size: 24px; font-weight: 600; letter-sp
 .project-tile-mark { display: grid; grid-row: span 2; width: 36px; height: 36px; place-items: center; border-radius: 6px; background: #29233f; color: var(--accent); font-weight: 600; }
 .project-tile span:last-child { color: var(--muted); font-size: 12px; }
 
-.home-page { min-height: 100vh; background: var(--bg); }
-.home-card { max-width: 520px; margin: 14vh auto; padding: 40px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
-.home-card h1 { margin: 12px 0 8px; font-size: 36px; }
-.home-card p { margin: 0 0 24px; color: var(--muted); }
-.minimal-home { border: 0; background: transparent; text-align: center; }
-.minimal-home h1 { margin: 0 0 8px; }
-.minimal-home p { margin: 0; }
 .health-status { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; color: var(--muted); }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .status-dot.online { background: #6bd58a; }

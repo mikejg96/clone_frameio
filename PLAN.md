@@ -13,7 +13,7 @@ Simple video review app. Videos live in Google Drive; comments live in Cloudflar
   - Share links: unguessable token targeting ONE video or ONE project; settings: name, comments allowed on/off, optional expiry; revocable. Video link opens straight to that video's review page; project link shows that project's grid only. No navigation out (no home/sidebar). Revoked/expired/unknown → identical "This link is no longer active. Ask Mike for a new one." page.
   - One comment thread per video shared by all links. Reviewers type a name once; may edit/delete only own comments; can resolve if comments are allowed.
   - Share UI: Share dialog (review page, video card menu, project header) to create + list that target's links; "Shares" sidebar page listing all links (name, target, created, last opened, comment count, status, Copy/Revoke).
-  - `/` shows only "Mike's Reel — private review space"; no links or buttons.
+  - `/` (and any non-share path) redirects to `/admin`, the password sign-in.
   - Every API request is scoped server-side: admin API needs the session cookie; reviewer API only serves the link's target.
 - **v1 feedback:** timestamped comments, threaded replies, resolve/unresolve, timeline markers. Polling ~10s, no realtime. Out of v1: drawing, versions, notifications.
 - **Secrets:** Google API key as Worker secret `GOOGLE_API_KEY`; admin password as Worker secret `ADMIN_PASSWORD`; root folder id as var `DRIVE_ROOT_FOLDER_ID`; locally in `.dev.vars` (gitignored). `DEV_ADMIN_BYPASS=true` is local-only.
