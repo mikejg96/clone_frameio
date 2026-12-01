@@ -8,8 +8,8 @@
   --border: #333333;
   --text: #dcddde;
   --muted: #999999;
-  --accent: #ff0033;
-  --danger: #ff5c5c;
+  --accent: #ffffff;
+  --danger: #ffffff;
   --space: 8px;
 }
 :root[data-theme='light'] {
@@ -21,8 +21,8 @@
   --border: #e3e3e3;
   --text: #222222;
   --muted: #6b6b6b;
-  --accent: #cc0000;
-  --danger: #b00020;
+  --accent: #000000;
+  --danger: #000000;
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; min-height: 100%; margin: 0; }
@@ -58,12 +58,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .sidebar-share-button:hover { color: var(--accent); }
 .sidebar-shares-list { display: flex; min-height: 0; max-height: 42%; flex-direction: column; margin-top: auto; padding-top: 16px; overflow: auto; border-top: 1px solid var(--border); }
 .sidebar-empty { padding: 0 8px; color: var(--muted); font-size: 12px; }
-.sidebar-share { min-width: 0; padding: 7px 8px; }
+.sidebar-share { display: flex; min-width: 0; align-items: center; gap: 6px; padding: 7px 8px; border-bottom: 1px solid var(--border); }
 .sidebar-share:hover { color: var(--text); }
-.sidebar-share-name, .sidebar-share-target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-share-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-share-name { color: var(--text); font-size: 12px; }
-.sidebar-share-target { margin-top: 2px; color: var(--muted); font-size: 11px; }
-.sidebar-share-actions { display: flex; gap: 5px; margin-top: 4px; }
+.sidebar-share-actions { display: flex; flex: none; gap: 2px; }
 .sidebar-share-actions button { padding: 2px 5px; border: 0; background: transparent; color: var(--muted); font-size: 10px; }
 .sidebar-share-actions button:hover { color: var(--text); }
 .workspace { display: flex; min-width: 0; min-height: 0; flex: 1; }
@@ -111,7 +110,7 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .health-status { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; color: var(--muted); }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .status-dot.online { background: #6bd58a; }
-.primary-button, .send-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--accent); color: white; font-weight: 600; }
+.primary-button, .send-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--accent); color: var(--bg); font-weight: 600; }
 .primary-button:hover, .send-button:hover { background: #8d76ff; }
 .secondary-button { min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); color: var(--text); }
 .secondary-button:hover { border-color: #5a5364; }
@@ -171,12 +170,12 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .progress-buffer, .progress-played { position: absolute; top: 6px; left: 0; height: 4px; border-radius: 3px; pointer-events: none; }
 .player-progress:hover .progress-buffer, .player-progress:hover .progress-played { top: 5px; height: 6px; }
 .progress-buffer { background: #aaa; opacity: .65; }
-.progress-played { background: var(--accent); }
-.progress-dot { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); opacity: 0; transform: translateX(-50%); }
+.progress-played { background: #fff; }
+.progress-dot { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; opacity: 0; transform: translateX(-50%); }
 .player-progress:hover .progress-dot { opacity: 1; }
 .progress-tooltip { position: absolute; bottom: 22px; padding: 3px 6px; border-radius: 3px; background: #000d; color: white; font-size: 12px; font-variant-numeric: tabular-nums; transform: translateX(-50%); white-space: nowrap; }
 .volume-control { display: flex; width: 0; overflow: hidden; align-items: center; transition: width .2s ease; }
-.volume-control input { width: 82px; accent-color: var(--accent); }
+.volume-control input { width: 82px; accent-color: #fff; }
 .control-row:hover .volume-control, .volume-control:focus-within { width: 82px; }
 .speed-control select { padding: 4px 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); font-size: 14px; }
 .speed-control select:hover, .speed-control select:focus-visible { border-color: var(--border); background: var(--raised); }
@@ -195,10 +194,10 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .scrubber-buffer, .scrubber-progress { position: absolute; top: 8px; left: 0; height: 3px; border-radius: 2px; pointer-events: none; }
 .scrubber-buffer { background: #686873; opacity: .45; }
 .scrubber-progress { background: var(--accent); }
-.scrubber-playhead { position: absolute; top: 1px; width: 16px; height: 16px; border: 2px solid var(--accent); border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 2px #7b61ff55; transform: translateX(-50%); }
+.scrubber-playhead { position: absolute; top: 1px; width: 16px; height: 16px; border: 2px solid var(--accent); border-radius: 50%; background: var(--bg); transform: translateX(-50%); }
 .scrubber-playhead:hover { top: -1px; width: 20px; height: 20px; }
-.review-marker { position: absolute; top: -1px; z-index: 1; width: 12px; height: 14px; padding: 0; border: 0; border-radius: 8px 8px 8px 2px; background: var(--accent); transform: translateX(-50%) rotate(-45deg); }
-.review-marker.annotated { background: #b7aaff; }
+.review-marker { position: absolute; top: -1px; z-index: 1; width: 12px; height: 14px; padding: 0; border: 0; border-radius: 8px 8px 8px 2px; background: #fff; box-shadow: 0 0 0 1px #0006; transform: translateX(-50%) rotate(-45deg); }
+.review-marker.annotated { background: #fff; outline: 1px solid #fff; outline-offset: 2px; }
 .review-marker:hover { width: 16px; height: 18px; }
 .review-comments { display: flex; min-height: 0; flex-direction: column; overflow: hidden; border-left: 1px solid var(--border); background: var(--surface); }
 .comments-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
