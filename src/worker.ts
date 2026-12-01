@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { authConfigured, clearSessionCookie, createSession, passwordMatches, readSession, sessionCookie, validSession, isLockedOut, recordFailure, clearFailures, clientNetwork } from './auth'
-import { CommentForbiddenError, CommentsDisabledError, CommentValidationError, countComments, createComment, deleteComment, listComments, listUnresolvedTopLevelCounts, updateComment } from './comments'
+import { CommentForbiddenError, CommentsDisabledError, CommentValidationError, countComments, createComment, deleteComment, isValidClientId, listComments, listUnresolvedTopLevelCounts, updateComment } from './comments'
 import { assertVideoInRoot, DriveNotFoundError, listProjects, listVideos, streamVideo } from './drive'
-import { create as createShare, list as listShares, parseExpiry, resolve as resolveShare, revoke as revokeShare, ShareValidationError, touch as touchShare, update as updateShare } from './shares'
+import { create as createShare, list as listShares, parseExpiry, recordVisit, resolve as resolveShare, revoke as revokeShare, ShareValidationError, touch as touchShare, update as updateShare, visitStats } from './shares'
 
 type WorkerEnv = Env & { GOOGLE_API_KEY?: string; ADMIN_PASSWORD?: string; DEV_ADMIN_BYPASS?: string }
 type Scope = { projectId: string; fileId: string }
@@ -211,6 +211,7 @@ app.delete('/admin/projects/:projectId/videos/:fileId/comments/:id', (c) => dele
 
 async function shareDetails(c: Ctx, filter: { projectId?: string; fileId?: string } = {}) {
   const links = await listShares(c.env.DB, filter)
+  const stats = await visitStats(c.env.DB, links.map((link) => link.token))
   const projects = await listProjects(c.env)
   const details = []
   for (const link of links) {
@@ -220,7 +221,8 @@ async function shareDetails(c: Ctx, filter: { projectId?: string; fileId?: strin
     const video = link.fileId ? videos.find((item) => item.id === link.fileId) : undefined
     const commentCount = await countComments(c.env.DB, link.projectId, link.fileId)
     const status = link.revokedAt ? 'revoked' : link.expiresAt && link.expiresAt <= new Date().toISOString() ? 'expired' : 'active'
-    details.push({ token: link.token, urlPath: `/s/${link.token}`, name: link.name, targetType: link.targetType, projectId: link.projectId, projectName: project.name, fileId: link.fileId, fileName: video?.name ?? null, allowComments: link.allowComments, expiresAt: link.expiresAt, createdAt: link.createdAt, lastOpenedAt: link.lastOpenedAt, commentCount, status })
+    const visit = stats.get(link.token) ?? { visitors: 0, opens: 0 }
+    details.push({ token: link.token, urlPath: `/s/${link.token}`, name: link.name, targetType: link.targetType, projectId: link.projectId, projectName: project.name, fileId: link.fileId, fileName: video?.name ?? null, allowComments: link.allowComments, expiresAt: link.expiresAt, createdAt: link.createdAt, lastOpenedAt: link.lastOpenedAt, visitors: visit.visitors, opens: visit.opens, commentCount, status })
   }
   return details
 }
@@ -251,7 +253,12 @@ app.delete('/admin/share-links/:token', async (c) => {
 app.get('/s/:token', async (c) => {
   try {
     const context = await reviewerContext(c)
-    await touchShare(c.env.DB, context.token)
+    const isAdmin = Boolean(c.env.ADMIN_PASSWORD && await validSession(readSession(c.req.raw), c.env.ADMIN_PASSWORD))
+    if (!isAdmin) {
+      const visitorId = c.req.header('X-Client-Id')
+      if (isValidClientId(visitorId)) await recordVisit(c.env.DB, context.token, visitorId.trim())
+      await touchShare(c.env.DB, context.token)
+    }
     const allVideos = await listVideos(c.env, context.project.id)
     const videos = context.link.targetType === 'video' ? allVideos.filter((video) => video.id === context.link.fileId) : allVideos
     return c.json({ link: { name: context.link.name, targetType: context.link.targetType, allowComments: context.link.allowComments }, project: context.project, videos })

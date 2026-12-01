@@ -1,25 +1,22 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Project } from './types'
-import { navigate } from './types'
-import { ShareDialog } from './ShareDialog'
+import { navigate, relativeTime } from './types'
 import { ThemeToggle } from './ThemeToggle'
 
-type ActiveShare = { token: string; urlPath: string; name: string; targetType: 'project' | 'video'; projectName: string; fileName: string | null; status: string }
+type ActiveShare = { token: string; urlPath: string; name: string; projectName: string; fileName: string | null; status: string; visitors: number; opens: number; lastOpenedAt: string | null }
 
 export function Link({ href, children, className = '', tabIndex }: { href: string; children: ReactNode; className?: string; tabIndex?: number }) {
   return <a className={className} href={href} tabIndex={tabIndex} onClick={(event) => { event.preventDefault(); navigate(href) }}>{children}</a>
 }
 
-function SidebarShares() {
+export function ActiveShares() {
   const [shares, setShares] = useState<ActiveShare[]>([])
   const load = () => { void fetch('/api/admin/share-links').then((response) => response.ok ? response.json() as Promise<ActiveShare[]> : []).then((items) => setShares(items.filter((item) => item.status === 'active'))).catch(() => setShares([])) }
   useEffect(() => { load(); const onChange = () => load(); addEventListener('reel-shares-changed', onChange); return () => removeEventListener('reel-shares-changed', onChange) }, [])
   async function revoke(token: string) { await fetch(`/api/admin/share-links/${encodeURIComponent(token)}`, { method: 'DELETE', headers: { Origin: location.origin } }); load(); dispatchEvent(new Event('reel-shares-changed')) }
-  return <div className="sidebar-shares-list"><div className="sidebar-label">Active shares</div>{shares.length === 0 ? <div className="sidebar-empty">None</div> : shares.map((share) => <div className="sidebar-share" key={share.token}><div className="sidebar-share-name" title={`${share.name} · ${share.fileName ?? share.projectName}`}>{share.name}</div><div className="sidebar-share-actions"><button onClick={() => void navigator.clipboard?.writeText(`${location.origin}${share.urlPath}`)}>Copy</button><button onClick={() => void revoke(share.token)}>Revoke</button></div></div>)}</div>
+  return <section className="active-shares"><h2>Active shares</h2>{shares.length === 0 ? <p className="active-shares-empty">None</p> : shares.map((share) => <div className="active-share-row" key={share.token}><span className="active-share-name" title={`${share.name} · ${share.fileName ?? share.projectName}`}>{share.name}</span><span className="active-share-target">· {share.fileName ?? share.projectName}</span><span className="active-share-visitors" title={`${share.opens} opens · last opened ${share.lastOpenedAt ? relativeTime(share.lastOpenedAt) : 'never'}`}>· {share.visitors} people</span><button onClick={() => void navigator.clipboard?.writeText(`${location.origin}${share.urlPath}`)}>Copy</button><button onClick={() => void revoke(share.token)}>Revoke</button></div>)}</section>
 }
 
-export function AppShell({ projects, activeProjectId, breadcrumb, hideSidebar = false, admin = false, onLogout, children }: { projects: Project[]; activeProjectId?: string; breadcrumb: ReactNode; hideSidebar?: boolean; admin?: boolean; onLogout?: () => void; children: ReactNode }) {
-  const [shareProject, setShareProject] = useState<Project | null>(null)
-  return <div className="app-shell"><header className="topbar"><nav className="breadcrumbs" aria-label="Breadcrumb">{breadcrumb}</nav><ThemeToggle />{admin && <button className="topbar-action" onClick={onLogout}>Log out</button>}</header><div className="shell-body"><aside className={hideSidebar ? 'sidebar hidden' : 'sidebar'}><div className="sidebar-label">Directories</div><nav aria-label="Directories">{projects.map((project) => <div className="sidebar-project" key={project.id}><Link href={`/admin/projects/${encodeURIComponent(project.id)}`} className={project.id === activeProjectId ? 'sidebar-link active' : 'sidebar-link'}>{project.name}</Link>{admin && <button className="sidebar-share-button" aria-label={`Share directory ${project.name}`} onClick={() => setShareProject(project)}>♧</button>}</div>)}</nav>{admin && <SidebarShares />}</aside><section className="workspace">{children}</section></div>{shareProject && <ShareDialog projectId={shareProject.id} defaultName={shareProject.name} onClose={() => setShareProject(null)} />}</div>
+export function AppShell({ breadcrumb, admin = false, onLogout, children }: { breadcrumb: ReactNode; admin?: boolean; onLogout?: () => void; children: ReactNode }) {
+  return <div className="app-shell"><header className="topbar"><nav className="breadcrumbs" aria-label="Breadcrumb">{breadcrumb}</nav><ThemeToggle />{admin && <button className="topbar-action" onClick={onLogout}>Log out</button>}</header><main className="workspace">{children}</main></div>
 }

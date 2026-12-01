@@ -112,3 +112,24 @@ export async function touch(db: D1Database, token: string): Promise<void> {
   const cutoff = new Date(Date.now() - 60_000).toISOString()
   await db.prepare('UPDATE share_links SET last_opened_at = ? WHERE token = ? AND (last_opened_at IS NULL OR last_opened_at < ?)').bind(new Date().toISOString(), token, cutoff).run()
 }
+
+export async function recordVisit(db: D1Database, token: string, visitorId: string): Promise<void> {
+  const now = new Date()
+  const nowText = now.toISOString()
+  const existing = await db.prepare('SELECT last_seen_at, opens FROM share_visits WHERE token = ? AND visitor_id = ?').bind(token, visitorId).first<{ last_seen_at: string; opens: number }>()
+  if (!existing) {
+    await db.prepare('INSERT INTO share_visits (token, visitor_id, first_seen_at, last_seen_at, opens) VALUES (?, ?, ?, ?, 1)').bind(token, visitorId, nowText, nowText).run()
+    return
+  }
+  const opens = Date.parse(existing.last_seen_at) <= now.getTime() - 30 * 60_000 ? Number(existing.opens) + 1 : Number(existing.opens)
+  await db.prepare('UPDATE share_visits SET last_seen_at = ?, opens = ? WHERE token = ? AND visitor_id = ?').bind(nowText, opens, token, visitorId).run()
+}
+
+export type ShareVisitStats = { visitors: number; opens: number }
+
+export async function visitStats(db: D1Database, tokens: string[]): Promise<Map<string, ShareVisitStats>> {
+  if (!tokens.length) return new Map()
+  const placeholders = tokens.map(() => '?').join(', ')
+  const result = await db.prepare(`SELECT share_links.token, COUNT(share_visits.visitor_id) AS visitors, COALESCE(SUM(share_visits.opens), 0) AS opens FROM share_links LEFT JOIN share_visits ON share_visits.token = share_links.token WHERE share_links.token IN (${placeholders}) GROUP BY share_links.token`).bind(...tokens).all<{ token: string; visitors: number; opens: number }>()
+  return new Map(result.results.map((row) => [row.token, { visitors: Number(row.visitors), opens: Number(row.opens) }]))
+}

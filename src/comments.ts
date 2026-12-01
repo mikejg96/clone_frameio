@@ -7,6 +7,10 @@ export type CommentRecord = { id: string; parentId: string | null; authorName: s
 export type CreateCommentInput = { body?: unknown; timeMs?: unknown; parentId?: unknown; authorName?: unknown; clientId?: unknown; annotation?: unknown }
 export type UpdateCommentInput = { body?: unknown; resolved?: unknown }
 
+export function isValidClientId(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length >= 8 && value.trim().length <= 100
+}
+
 export class CommentValidationError extends Error {
   constructor(readonly field: string) {
     super(`Invalid comment ${field}`)
