@@ -21,6 +21,6 @@ export function ActiveShares() {
   return <section className="active-shares"><h2>Active shares</h2>{shares.length === 0 ? <p className="active-shares-empty">None</p> : shares.map((share) => <div className="active-share-row" key={share.token}><span className="active-share-name" title={`${share.name} · ${share.fileName ?? share.projectName}`}>{share.name}</span><span className="active-share-target">· {share.fileName ?? share.projectName}</span><span className="active-share-visitors" title={`${share.opens} opens · last opened ${share.lastOpenedAt ? relativeTime(share.lastOpenedAt) : 'never'}`}>· {share.visitors} people</span><button onClick={() => void navigator.clipboard?.writeText(`${location.origin}${share.urlPath}`)}>Copy</button><button onClick={() => void revoke(share.token)}>Revoke</button></div>)}</section>
 }
 
-export function AppShell({ breadcrumb, admin = false, onLogout, children }: { breadcrumb: ReactNode; admin?: boolean; onLogout?: () => void; children: ReactNode }) {
-  return <div className="app-shell"><header className="topbar"><nav className="breadcrumbs" aria-label="Breadcrumb">{breadcrumb}</nav><ThemeToggle />{admin && <button className="topbar-action" onClick={onLogout}>Log out</button>}</header><main className="workspace">{children}</main></div>
+export function AppShell({ breadcrumb, children }: { breadcrumb: ReactNode; children: ReactNode }) {
+  return <div className="app-shell"><header className="topbar"><nav className="breadcrumbs" aria-label="Breadcrumb">{breadcrumb}</nav><ThemeToggle /></header><main className="workspace">{children}</main></div>
 }

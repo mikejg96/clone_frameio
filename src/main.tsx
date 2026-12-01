@@ -72,16 +72,16 @@ function App() {
   if (isShare && !share.data) return <div className="review-loading">Loading review…</div>
   const project = isShare ? share.data!.project : projects.find((item) => item.id === (parts[2] ? decodeURIComponent(parts[2]) : ''))
   if (!project) {
-    if (isAdmin && parts[1] === 'directories') return <AppShell admin breadcrumb={<HomeDot />} onLogout={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}><DirectoryIndex projects={projects} /></AppShell>
+    if (isAdmin && parts[1] === 'directories') return <AppShell breadcrumb={<HomeDot />}><DirectoryIndex projects={projects} /></AppShell>
     return <AdminIndex />
   }
   const projectId = project.id; const isVideoLink = isShare && share.data!.link.targetType === 'video'; const isReview = isShare ? (parts[2] === 'videos' && Boolean(parts[3])) || (isVideoLink && parts.length === 2) : parts[1] === 'projects' && Boolean(parts[2]) && parts[3] === 'videos' && Boolean(parts[4]); const fileId = isShare ? (parts[2] === 'videos' ? decodeURIComponent(parts[3]) : share.data!.videos[0]?.id ?? '') : (isReview ? decodeURIComponent(parts[4]) : '')
   const apiBase = isShare ? `/api/s/${encodeURIComponent(token!)}` : '/api/admin'; const routeBase = isShare ? `/s/${encodeURIComponent(token!)}` : `/admin/projects/${encodeURIComponent(project.id)}`; const adminRoot = <><HomeDot /><Link href="/admin/directories">directories</Link><span>/</span></>
-  const breadcrumb = isReview ? (isVideoLink ? <strong>{reviewVideo?.name ?? project.name}</strong> : <>{!isShare && adminRoot}<Link href={routeBase}>{project.name}</Link><span>/</span><strong>{reviewVideo?.name ?? 'Loading…'}</strong></>) : isShare ? <><Link href={routeBase}>‹</Link><span>/</span><strong>{project.name}</strong></> : <>{adminRoot}<strong>{project.name}</strong></>
+  const breadcrumb = isReview ? (isVideoLink ? <strong>{reviewVideo?.name ?? project.name}</strong> : isShare ? <><Link href={routeBase}>{project.name}</Link><span>/</span><strong>{reviewVideo?.name ?? 'Loading…'}</strong></> : <Link href="/admin/directories" className="back-link">‹ Back</Link>) : isShare ? <><Link href={routeBase}>‹</Link><span>/</span><strong>{project.name}</strong></> : <>{adminRoot}<strong>{project.name}</strong></>
   if (isShare && isReview && fileId) {
     return <div className="reviewer-review"><ThemeToggle /><ReviewRoute project={project} projectId={projectId} fileId={fileId} apiBase={apiBase} backHref={routeBase} onLoaded={setReviewVideo} canShare={false} commentsEnabled={share.data!.link.allowComments} showBack={!isVideoLink} /></div>
   }
-  return <AppShell admin={!isShare} breadcrumb={breadcrumb} onLogout={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}>{isReview && fileId ? <ReviewRoute project={project} projectId={projectId} fileId={fileId} apiBase={apiBase} backHref={routeBase} onLoaded={setReviewVideo} canShare={!isShare} commentsEnabled={isShare ? share.data!.link.allowComments : true} showBack={!isVideoLink} /> : <ProjectRoute project={project} projectId={projectId} apiBase={apiBase} routeBase={routeBase} canShare={!isShare} initialVideos={isShare ? share.data!.videos : undefined} />}</AppShell>
+  return <AppShell breadcrumb={breadcrumb}>{isReview && fileId ? <ReviewRoute project={project} projectId={projectId} fileId={fileId} apiBase={apiBase} backHref={routeBase} onLoaded={setReviewVideo} canShare={!isShare} commentsEnabled={isShare ? share.data!.link.allowComments : true} showBack={!isVideoLink} /> : <ProjectRoute project={project} projectId={projectId} apiBase={apiBase} routeBase={routeBase} canShare={!isShare} initialVideos={isShare ? share.data!.videos : undefined} />}</AppShell>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
