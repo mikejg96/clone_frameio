@@ -173,6 +173,10 @@ async function deleteCommentHandler(c: Ctx, resolveScope: ScopeResolver, admin: 
 }
 
 async function streamHandler(c: Ctx, resolveScope: ScopeResolver) {
+  // Only the page's <video> element may load the stream. Opening the URL in a tab
+  // or fetching it from script is refused. Browsers send Sec-Fetch-Dest, and the page can't forge it.
+  const dest = c.req.header('sec-fetch-dest')
+  if (dest && dest !== 'video') return c.json({ error: 'forbidden' }, 403)
   try {
     const scope = await resolveScope(c)
     return await streamVideo(c.env, scope.projectId, scope.fileId, c.req.raw)

@@ -40,6 +40,11 @@ describe('video streaming', () => {
     expect(mediaHeaders?.has('x-should-not-forward')).toBe(false)
   })
 
+  it.each(['document', 'empty'])('refuses Sec-Fetch-Dest %s so the stream only plays in the player', async (dest) => {
+    const response = await app.fetch(new Request('https://example.com/api/admin/projects/project-good/videos/video-good/stream', { headers: { 'Sec-Fetch-Dest': dest } }), { ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
+    expect(response.status).toBe(403)
+  })
+
   it('returns metadata for a valid video', async () => {
     const response = await app.fetch(new Request('https://example.com/api/admin/projects/project-good/videos/video-good'), { ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_ID: root, GOOGLE_API_KEY: key })
     expect(response.status).toBe(200)
