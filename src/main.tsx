@@ -22,6 +22,8 @@ function LoginPage() { const [password, setPassword] = useState(''); const [erro
 function ShareInvalid() { return <div className="share-invalid"><h1>This link is no longer active.</h1><p>Ask Mike for a new one.</p></div> }
 function AdminIndex() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [shown, setShown] = useState(false)
+  useEffect(() => { const reveal = () => setShown(true); addEventListener('keydown', reveal); return () => removeEventListener('keydown', reveal) }, [])
   const [driveFolderUrl, setDriveFolderUrl] = useState<string | null>(null)
 
   useEffect(() => {
@@ -31,7 +33,7 @@ function AdminIndex() {
       .catch(() => setDriveFolderUrl(null))
   }, [])
 
-  return <div className="admin-home"><div className="admin-home-group" onMouseEnter={() => setMenuOpen(true)} onMouseLeave={() => setMenuOpen(false)} onFocusCapture={() => setMenuOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false) }}>
+  return <div className="admin-home" onClick={() => setShown(true)}>{shown && <div className="admin-home-group" onMouseEnter={() => setMenuOpen(true)} onMouseLeave={() => setMenuOpen(false)} onFocusCapture={() => setMenuOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false) }}>
     <div className={`admin-home-menu ${menuOpen ? 'open' : ''}`}>
       <Link className="admin-home-option admin-home-left" tabIndex={menuOpen ? 0 : -1} href="/admin/directories">mike</Link>
       <span className="admin-home-line admin-home-line-left" aria-hidden="true" />
@@ -41,7 +43,7 @@ function AdminIndex() {
       <span className="admin-home-line admin-home-line-down" aria-hidden="true" />
       <button className="admin-home-option admin-home-logout" tabIndex={menuOpen ? 0 : -1} aria-label="Log out" title="Log out" onClick={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}>×</button>
     </div>
-  </div></div>
+  </div>}</div>
 }
 
 function FolderIcon({ open }: { open: boolean }) { return <svg className="tree-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">{open ? <path d="M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H7.5a2 2 0 0 0-1.9 1.4L3 19V7Zm0 12 2.6-7.6A2 2 0 0 1 7.5 10H21l-2.6 7.6a2 2 0 0 1-1.9 1.4H3Z" /> : <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />}</svg> }
