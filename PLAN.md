@@ -9,11 +9,14 @@ Simple video review app. Videos live in Google Drive; comments live in Cloudflar
 - **Identity of a video:** Drive `fileId`. Rename/move inside root keeps comments. Deleted file → comments kept in D1, hidden. New cut = new file = fresh comments (no version stacks in v1).
 - **Playback:** Worker proxies `files/{id}?alt=media` with HTTP Range support to an HTML5 `<video>`. Browser-playable MP4 (H.264/H.265) assumed.
 - **Access:**
-  - Reviewers: per-project share link (unguessable token), revocable/regenerable by admin. Reviewer types a name once (localStorage) and gets an opaque client id; may edit/delete only own comments. Anyone with the link can resolve.
-  - Admin: `/admin/*` (UI + API) behind Cloudflare Access; admin can do anything.
-  - Stream + API only serve files inside the share link's project folder. Never arbitrary Drive files.
+  - Owner ("Mike's Reel"): one admin password (Worker secret `ADMIN_PASSWORD`). `/admin` shows a login page; success sets an HttpOnly/Secure/SameSite=Strict signed session cookie for 30 days, signed with a key derived from the password (changing it logs everyone out). Logout button. Login rate-limited to 5 tries/min per IP (Workers Rate Limiting binding). No Cloudflare Access, no custom domain required.
+  - Share links: unguessable token targeting ONE video or ONE project; settings: name, comments allowed on/off, optional expiry; revocable. Video link opens straight to that video's review page; project link shows that project's grid only. No navigation out (no home/sidebar). Revoked/expired/unknown → identical "This link is no longer active. Ask Mike for a new one." page.
+  - One comment thread per video shared by all links. Reviewers type a name once; may edit/delete only own comments; can resolve if comments are allowed.
+  - Share UI: Share dialog (review page, video card menu, project header) to create + list that target's links; "Shares" sidebar page listing all links (name, target, created, last opened, comment count, status, Copy/Revoke).
+  - `/` shows only "Mike's Reel — private review space"; no links or buttons.
+  - Every API request is scoped server-side: admin API needs the session cookie; reviewer API only serves the link's target.
 - **v1 feedback:** timestamped comments, threaded replies, resolve/unresolve, timeline markers. Polling ~10s, no realtime. Out of v1: drawing, versions, notifications.
-- **Secrets:** Google API key as Worker secret `GOOGLE_API_KEY`; Access domain/audience as vars `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`; root folder id as var `DRIVE_ROOT_FOLDER_ID`; locally in `.dev.vars` (gitignored). `DEV_ADMIN_BYPASS=true` is local-only.
+- **Secrets:** Google API key as Worker secret `GOOGLE_API_KEY`; admin password as Worker secret `ADMIN_PASSWORD`; root folder id as var `DRIVE_ROOT_FOLDER_ID`; locally in `.dev.vars` (gitignored). `DEV_ADMIN_BYPASS=true` is local-only.
 - **Tests:** Vitest on the API.
 
 ## Slices (each ends deployable and verified)

@@ -7,6 +7,7 @@ export class CommentValidationError extends Error {
   constructor(readonly field: string) { super(`Invalid comment ${field}`); this.name = 'CommentValidationError' }
 }
 export class CommentForbiddenError extends Error { constructor() { super('Forbidden'); this.name = 'CommentForbiddenError' } }
+export class CommentsDisabledError extends Error { constructor() { super('Comments disabled'); this.name = 'CommentsDisabledError' } }
 
 const trimString = (value: unknown, field: string, max: number, min = 1): string => {
   if (typeof value !== 'string') throw new CommentValidationError(field)
@@ -34,6 +35,14 @@ export async function listComments(db: D1Database, scope: CommentScope, clientId
 export async function listUnresolvedTopLevelCounts(db: D1Database, projectId: string): Promise<Record<string, number>> {
   const result = await db.prepare('SELECT file_id, COUNT(*) AS count FROM comments WHERE project_id = ? AND parent_id IS NULL AND deleted_at IS NULL AND resolved = 0 GROUP BY file_id').bind(projectId).all<{ file_id: string; count: number }>()
   return Object.fromEntries(result.results.map((row) => [row.file_id, Number(row.count)]))
+}
+
+export async function countComments(db: D1Database, projectId: string, fileId?: string | null): Promise<number> {
+  const query = fileId
+    ? db.prepare('SELECT COUNT(*) AS count FROM comments WHERE project_id = ? AND file_id = ? AND deleted_at IS NULL').bind(projectId, fileId)
+    : db.prepare('SELECT COUNT(*) AS count FROM comments WHERE project_id = ? AND deleted_at IS NULL').bind(projectId)
+  const row = await query.first<{ count: number }>()
+  return Number(row?.count ?? 0)
 }
 
 export async function createComment(db: D1Database, scope: CommentScope, input: CreateCommentInput): Promise<CommentRecord> {

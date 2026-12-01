@@ -10,7 +10,7 @@ const requestEnv = () => ({ ...env, DEV_ADMIN_BYPASS: 'true', DRIVE_ROOT_FOLDER_
 const endpoint = `/api/admin/projects/${project}/videos/${file}/comments`
 
 function json(value: unknown, init?: ResponseInit) { return new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' }, ...init }) }
-async function post(body: unknown) { return app.fetch(new Request(`https://example.com${endpoint}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), requestEnv()) }
+async function post(body: unknown) { return app.fetch(new Request(`https://example.com${endpoint}`, { method: 'POST', headers: { 'content-type': 'application/json', Origin: 'https://example.com' }, body: JSON.stringify(body) }), requestEnv()) }
 
 beforeAll(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS)
@@ -41,7 +41,7 @@ describe('comments', () => {
     const listed = await app.fetch(new Request(`https://example.com${endpoint}`), requestEnv())
     const rows = await listed.json() as Array<{ body: string; parentId: string | null }>
     expect(rows.map((row) => row.body)).toEqual(['earlier', 'later', 'reply'])
-    const resolved = await app.fetch(new Request(`https://example.com${endpoint}/${parent.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ resolved: true }) }), requestEnv())
+    const resolved = await app.fetch(new Request(`https://example.com${endpoint}/${parent.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json', Origin: 'https://example.com' }, body: JSON.stringify({ resolved: true }) }), requestEnv())
     expect(resolved.status).toBe(200)
     expect((await resolved.json() as { resolved: boolean }).resolved).toBe(true)
   })
@@ -53,7 +53,7 @@ describe('comments', () => {
     const parentResponse = await post({ body: 'to delete', timeMs: 300, authorName: 'Ada', clientId: 'client-ada-1234' })
     const parent = await parentResponse.json() as { id: string }
     await post({ body: 'hidden reply', parentId: parent.id, authorName: 'Ada', clientId: 'client-ada-1234' })
-    const deleted = await app.fetch(new Request(`https://example.com${endpoint}/${parent.id}`, { method: 'DELETE' }), requestEnv())
+    const deleted = await app.fetch(new Request(`https://example.com${endpoint}/${parent.id}`, { method: 'DELETE', headers: { Origin: 'https://example.com' } }), requestEnv())
     expect(deleted.status).toBe(204)
     const listed = await app.fetch(new Request(`https://example.com${endpoint}`), requestEnv())
     expect(JSON.stringify(await listed.json())).not.toContain('hidden reply')
@@ -63,7 +63,7 @@ describe('comments', () => {
     const outside = await app.fetch(new Request('https://example.com/api/admin/projects/not-root/videos/not-video/comments'), requestEnv())
     expect(outside.status).toBe(404)
     await env.DB.prepare('INSERT INTO comments (id, project_id, file_id, author_name, author_client_id, body, time_ms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind('other-comment', project, 'other-file', 'Ada', 'client-ada-1234', 'other', 0, new Date().toISOString(), new Date().toISOString()).run()
-    const patch = await app.fetch(new Request(`https://example.com${endpoint}/other-comment`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ resolved: true }) }), requestEnv())
+    const patch = await app.fetch(new Request(`https://example.com${endpoint}/other-comment`, { method: 'PATCH', headers: { 'content-type': 'application/json', Origin: 'https://example.com' }, body: JSON.stringify({ resolved: true }) }), requestEnv())
     expect(patch.status).toBe(404)
   })
 })

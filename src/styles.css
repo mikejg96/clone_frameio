@@ -25,6 +25,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .topbar { display: flex; align-items: center; gap: 24px; height: 48px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .app-shell { display: flex; min-height: 100dvh; flex-direction: column; }
 .wordmark { color: var(--text); font-size: 16px; font-weight: 700; letter-spacing: -.03em; }
+.topbar-action { margin-left: auto; padding: 4px 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
+.topbar-action:hover { color: var(--text); }
 .breadcrumbs { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: 13px; }
 .breadcrumbs strong { overflow: hidden; color: var(--text); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .breadcrumbs a:hover, .back-link:hover { color: var(--text); }
@@ -45,6 +47,9 @@ h1 { margin: 0; color: var(--text); font-size: 24px; font-weight: 600; letter-sp
 
 .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px 16px; }
 .asset-card { min-width: 0; }
+.asset-card-wrap { position: relative; min-width: 0; }
+.asset-menu { position: absolute; top: 8px; right: 8px; z-index: 2; width: 28px; height: 28px; border: 0; border-radius: 4px; background: #0f0f11cc; color: var(--text); opacity: 0; }
+.asset-card-wrap:hover .asset-menu, .asset-menu:focus-visible { opacity: 1; }
 .asset-thumb { position: relative; display: grid; width: 100%; aspect-ratio: 16 / 9; place-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); }
 .asset-thumb img { width: 100%; height: 100%; object-fit: cover; transition: opacity .15s ease; }
 .asset-card:hover .asset-thumb img { opacity: .8; }
@@ -62,6 +67,9 @@ h1 { margin: 0; color: var(--text); font-size: 24px; font-weight: 600; letter-sp
 .home-card { max-width: 520px; margin: 14vh auto; padding: 40px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
 .home-card h1 { margin: 12px 0 8px; font-size: 36px; }
 .home-card p { margin: 0 0 24px; color: var(--muted); }
+.minimal-home { border: 0; background: transparent; text-align: center; }
+.minimal-home h1 { margin: 0 0 8px; }
+.minimal-home p { margin: 0; }
 .health-status { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; color: var(--muted); }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .status-dot.online { background: #6bd58a; }
@@ -76,9 +84,35 @@ h1 { margin: 0; color: var(--text); font-size: 24px; font-weight: 600; letter-sp
 .share-link-row button, .danger-button { padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 12px; }
 .share-link-row button:hover { color: var(--text); }
 .danger-button:hover { border-color: var(--danger); color: var(--danger); }
+.modal-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px; background: #0009; }
+.share-modal { display: grid; width: min(560px, 100%); max-height: 90vh; gap: 12px; overflow: auto; padding: 20px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; }
+.modal-header h2 { margin: 0; font-size: 18px; }
+.share-modal label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.share-modal input, .share-modal select, .login-card input { width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); }
+.toggle-row { display: flex !important; align-items: center; gap: 8px; }
+.toggle-row input { width: auto; }
+.created-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.share-modal-list { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.share-modal-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+.share-modal-row button, .row-actions button { padding: 3px 7px; border: 0; border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 11px; }
+.share-modal-row button:hover, .row-actions button:hover { color: var(--text); }
+.shares-table { overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+.shares-table-head, .shares-row { display: grid; grid-template-columns: 1.3fr 1.5fr 1fr 1fr .6fr .8fr 1fr; gap: 12px; align-items: center; min-width: 820px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.shares-table-head { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+.shares-row { font-size: 12px; }
+.shares-row:last-child { border-bottom: 0; }
+.shares-row.muted { color: var(--muted); opacity: .6; }
+.status-pill { width: fit-content; padding: 2px 6px; border-radius: 10px; background: #29233f; color: #b7aaff; font-size: 11px; }
+.row-actions { display: flex; gap: 5px; }
+.comments-disabled { padding: 16px 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
 .share-invalid { display: grid; min-height: 100dvh; place-content: center; gap: 12px; padding: 24px; background: var(--bg); text-align: center; }
 .share-invalid h1 { font-size: 24px; }
 .share-invalid p { margin: 0; color: var(--muted); }
+.login-page { display: grid; min-height: 100dvh; place-items: center; background: var(--bg); }
+.login-card { display: grid; width: min(360px, calc(100% - 32px)); gap: 12px; padding: 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.login-card h1 { font-size: 22px; }
+.login-card p { margin: 0 0 8px; color: var(--muted); }
 
 .review-page { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; background: var(--bg); }
 .review-header { display: flex; align-items: center; gap: 16px; height: 48px; flex: 0 0 48px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
