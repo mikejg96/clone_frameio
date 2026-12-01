@@ -1,6 +1,7 @@
 :root {
   --frame-border: var(--border);
-  --frame-shadow: 0 10px 40px #0005;
+  --frame-shadow: 0 6px 18px #0006;
+  --panel-top: #2a2a2a;
   color: #ececf1;
   background: #1e1e1e;
   font: 14px/1.45 Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -23,7 +24,8 @@
   --raised: #f2f2f2;
   --border: #ececec;
   --frame-border: transparent;
-  --frame-shadow: 0 1px 3px #0000000f, 0 12px 36px #00000014;
+  --frame-shadow: 0 1px 2px #0000000d, 0 6px 18px #00000014;
+  --panel-top: #f6f6f6;
   --text: #222222;
   --muted: #6b6b6b;
   --accent: #000000;
@@ -55,8 +57,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .admin-home-group { display: flex; align-items: center; padding: 48px 56px; border-radius: 999px; }
 .admin-home-menu { display: grid; grid-template-columns: 72px 44px 72px; align-items: center; gap: 16px; }
 .admin-home-dot { position: relative; z-index: 1; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--text); transition: transform .25s ease-out; }
-.admin-home-dot:hover { background: var(--text); }
-.admin-home-menu.open .admin-home-dot { transform: scale(.45); }
+.admin-home-menu.open .admin-home-dot { background: transparent; transform: scale(.6); }
+.admin-home-dot::before, .admin-home-dot::after { position: absolute; top: 50%; left: 50%; width: 60%; height: 3px; border-radius: 2px; background: var(--text); content: ''; opacity: 0; transition: opacity .2s ease-out, transform .25s ease-out; transform: translate(-50%, -50%) rotate(0); }
+.admin-home-menu.open .admin-home-dot::before { opacity: 1; transform: translate(-50%, -50%) rotate(45deg); }
+.admin-home-menu.open .admin-home-dot::after { opacity: 1; transform: translate(-50%, -50%) rotate(-45deg); }
 .admin-home-option-side { display: flex; opacity: 0; pointer-events: none; transition: opacity .25s ease-out, transform .25s ease-out; }
 .admin-home-option-left { justify-content: flex-end; transform: translateX(6px); }
 .admin-home-option-right { justify-content: flex-start; transform: translateX(-6px); }
@@ -161,18 +165,17 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .share-invalid p { margin: 0; color: var(--muted); }
 .login-page { display: grid; min-height: 100dvh; place-items: center; background: var(--bg); }
 .login-card { display: grid; width: min(360px, calc(100% - 32px)); gap: 12px; padding: 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
-.login-card h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: .04em; text-align: center; }
 
 .review-page { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; background: var(--bg); }
 .review-header { display: flex; align-items: center; gap: 16px; height: 48px; flex: 0 0 48px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .review-header h1 { max-width: 48vw; overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .back-link { color: var(--muted); font-size: 13px; }
 .review-header-spacer { flex: 1; }
-.review-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 0; flex: 1; }
-.viewer-column { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; justify-content: flex-start; padding: 24px; background: var(--bg); }
+.review-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-content: start; column-gap: 48px; min-height: 0; flex: 1; padding: 24px 32px; }
+.viewer-column { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; justify-content: flex-start; align-self: start; }
 /* Framed like Vimeo: the frame hugs the video, rounded, on top of the page background. */
 .viewer { display: flex; flex-direction: column; align-self: center; max-width: 100%; min-height: 0; overflow: hidden; border: 1px solid var(--frame-border); border-radius: 12px; background: var(--surface); box-shadow: var(--frame-shadow); }
-.viewer video { display: block; max-width: 100%; min-width: min(640px, 100%); max-height: calc(100vh - 230px); background: #000; }
+.viewer video { display: block; max-width: 100%; min-width: min(640px, 100%); max-height: calc(100vh - 190px); background: #000; }
 .viewer video:fullscreen { width: 100%; height: 100%; min-width: 0; max-width: none; max-height: none; object-fit: contain; }
 .viewer { position: relative; }
 .video-stage { position: relative; background: #000; }
@@ -214,8 +217,9 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .review-marker { position: absolute; top: -1px; z-index: 1; width: 12px; height: 14px; padding: 0; border: 0; border-radius: 8px 8px 8px 2px; background: var(--accent); transform: translateX(-50%) rotate(-45deg); }
 .review-marker.annotated { outline: 1px solid var(--accent); outline-offset: 2px; }
 .review-marker:hover { width: 16px; height: 18px; }
-.review-comments { display: flex; min-height: 0; flex-direction: column; margin: 24px 24px 24px 0; overflow: hidden; border: 1px solid var(--frame-border); border-radius: 12px; background: var(--surface); box-shadow: var(--frame-shadow); }
-.comments-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
+/* height 0 + min-height 100%: the panel takes the player's height and scrolls inside it. */
+.review-comments { display: flex; height: 0; min-height: 100%; flex-direction: column; overflow: hidden; border: 1px solid var(--frame-border); border-radius: 12px; background: var(--surface); box-shadow: var(--frame-shadow); }
+.comments-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; background: var(--panel-top); }
 .comments-header strong { display: block; font-size: 13px; }
 .comments-project { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
 .segmented { display: flex; padding: 2px; }
@@ -243,7 +247,7 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .reply-box { display: flex; gap: 6px; margin-top: 8px; }
 .reply-box textarea { min-height: 34px; flex: 1; }
 .reply-box button { padding: 0 8px; border: 0; border-radius: 4px; background: var(--raised); color: var(--text); }
-.composer { flex: 0 0 auto; padding: 4px 20px 16px; border-bottom: 1px solid var(--border); background: transparent; box-shadow: none; }
+.composer { flex: 0 0 auto; padding: 4px 20px 16px; border-bottom: 1px solid var(--border); background: var(--panel-top); box-shadow: none; }
 .name-field { display: grid; gap: 4px; margin-bottom: 8px; color: var(--muted); font-size: 11px; }
 .name-field input, .composer textarea { width: 100%; border: 0; border-radius: 0; outline: none; background: transparent; }
 .name-field input { padding: 7px 9px; }
@@ -268,6 +272,6 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .color-swatch { width: 16px; height: 16px; padding: 0 !important; border: 1px solid #ffffff66 !important; border-radius: 50% !important; }
 .drawing-chip { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; color: var(--accent); font-size: 11px; }
 .drawing-chip button { border: 0; background: none; color: inherit; }
-@media (max-width: 900px) { .review-page { height: auto; min-height: 100vh; overflow: visible; } .review-body { grid-template-columns: 1fr; } .viewer-column { min-height: 55vh; } .review-comments { min-height: 520px; margin: 0 24px 24px; } }
+@media (max-width: 900px) { .review-page { height: auto; min-height: 100vh; overflow: visible; } .review-body { grid-template-columns: 1fr; } .viewer-column { min-height: 55vh; } .viewer-column { align-self: stretch; } .review-comments { height: auto; min-height: 520px; margin-top: 24px; } }
 @media (max-width: 700px) { .page-content { padding: 24px 16px; } .review-header { padding: 0 14px; } .viewer-column { padding: 12px; } .review-comments { min-height: 560px; } .active-share-row { grid-template-columns: minmax(100px, 1fr) auto auto auto; } .active-share-target { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation: none !important; } }
