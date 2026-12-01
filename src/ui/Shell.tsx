@@ -7,8 +7,8 @@ import { ThemeToggle } from './ThemeToggle'
 
 type ActiveShare = { token: string; urlPath: string; name: string; targetType: 'project' | 'video'; projectName: string; fileName: string | null; status: string }
 
-export function Link({ href, children, className = '' }: { href: string; children: ReactNode; className?: string }) {
-  return <a className={className} href={href} onClick={(event) => { event.preventDefault(); navigate(href) }}>{children}</a>
+export function Link({ href, children, className = '', tabIndex }: { href: string; children: ReactNode; className?: string; tabIndex?: number }) {
+  return <a className={className} href={href} tabIndex={tabIndex} onClick={(event) => { event.preventDefault(); navigate(href) }}>{children}</a>
 }
 
 function SidebarShares() {
@@ -21,5 +21,5 @@ function SidebarShares() {
 
 export function AppShell({ projects, activeProjectId, breadcrumb, hideSidebar = false, admin = false, onLogout, children }: { projects: Project[]; activeProjectId?: string; breadcrumb: ReactNode; hideSidebar?: boolean; admin?: boolean; onLogout?: () => void; children: ReactNode }) {
   const [shareProject, setShareProject] = useState<Project | null>(null)
-  return <div className="app-shell"><header className="topbar">{admin ? <Link href="/admin" className="wordmark">Reel</Link> : <span className="wordmark">Reel</span>}<nav className="breadcrumbs" aria-label="Breadcrumb">{breadcrumb}</nav><ThemeToggle />{admin && <button className="topbar-action" onClick={onLogout}>Log out</button>}</header><div className="shell-body"><aside className={hideSidebar ? 'sidebar hidden' : 'sidebar'}><div className="sidebar-label">Projects</div><nav aria-label="Projects">{projects.map((project) => <div className="sidebar-project" key={project.id}><Link href={`/admin/projects/${encodeURIComponent(project.id)}`} className={project.id === activeProjectId ? 'sidebar-link active' : 'sidebar-link'}>{project.name}</Link>{admin && <button className="sidebar-share-button" aria-label={`Share ${project.name}`} onClick={() => setShareProject(project)}>♧</button>}</div>)}</nav>{admin && <SidebarShares />}</aside><section className="workspace">{children}</section></div>{shareProject && <ShareDialog projectId={shareProject.id} defaultName={shareProject.name} onClose={() => setShareProject(null)} />}</div>
+  return <div className="app-shell"><header className="topbar"><nav className="breadcrumbs" aria-label="Breadcrumb">{breadcrumb}</nav><ThemeToggle />{admin && <button className="topbar-action" onClick={onLogout}>Log out</button>}</header><div className="shell-body"><aside className={hideSidebar ? 'sidebar hidden' : 'sidebar'}><div className="sidebar-label">Directories</div><nav aria-label="Directories">{projects.map((project) => <div className="sidebar-project" key={project.id}><Link href={`/admin/projects/${encodeURIComponent(project.id)}`} className={project.id === activeProjectId ? 'sidebar-link active' : 'sidebar-link'}>{project.name}</Link>{admin && <button className="sidebar-share-button" aria-label={`Share directory ${project.name}`} onClick={() => setShareProject(project)}>♧</button>}</div>)}</nav>{admin && <SidebarShares />}</aside><section className="workspace">{children}</section></div>{shareProject && <ShareDialog projectId={shareProject.id} defaultName={shareProject.name} onClose={() => setShareProject(null)} />}</div>
 }

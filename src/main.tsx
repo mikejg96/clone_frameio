@@ -18,13 +18,9 @@ function useAuth(enabled: boolean) { const [state, setState] = useState<boolean 
 // Anything that isn't a share link opens the admin sign-in.
 if (!/^\/(admin|s)(\/|$)/.test(location.pathname)) history.replaceState(null, '', '/admin')
 function LoginPage() { const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); async function login(event: FormEvent) { event.preventDefault(); setBusy(true); const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', Origin: location.origin }, body: JSON.stringify({ password }) }); setBusy(false); if (response.status === 204) location.reload(); else if (response.status === 429) setError('Too many attempts. Try again in a minute.'); else if (response.status === 401) setError('Incorrect password.'); else setError('Admin login is not configured.') } return <div className="login-page"><form className="login-card" onSubmit={login}><h1>MICHAELS FRAME SPACE</h1><input autoFocus type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" aria-label="Admin password" />{error && <div className="error-text" role="alert">{error}</div>}<button className="primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form></div> }
-function ShareInvalid() { return <div className="share-invalid"><div className="wordmark">Reel</div><h1>This link is no longer active.</h1><p>Ask Mike for a new one.</p></div> }
-function AdminIndex({ projects }: { projects: Project[] }) {
+function ShareInvalid() { return <div className="share-invalid"><h1>This link is no longer active.</h1><p>Ask Mike for a new one.</p></div> }
+function AdminIndex() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [projectsOpen, setProjectsOpen] = useState(false)
-  const [expandedProject, setExpandedProject] = useState<string | null>(null)
-  const [videos, setVideos] = useState<Record<string, Video[]>>({})
-  const [loadingProject, setLoadingProject] = useState<string | null>(null)
   const [driveFolderUrl, setDriveFolderUrl] = useState<string | null>(null)
 
   useEffect(() => {
@@ -34,37 +30,20 @@ function AdminIndex({ projects }: { projects: Project[] }) {
       .catch(() => setDriveFolderUrl(null))
   }, [])
 
-  function loadVideos(project: Project) {
-    setExpandedProject(project.id)
-    if (videos[project.id]) return
-    setLoadingProject(project.id)
-    fetch(`/api/admin/projects/${encodeURIComponent(project.id)}/videos`, { headers: clientHeaders() })
-      .then((response) => response.ok ? response.json() as Promise<Video[]> : [])
-      .then((items) => setVideos((current) => ({ ...current, [project.id]: items })))
-      .catch(() => setVideos((current) => ({ ...current, [project.id]: [] })))
-      .finally(() => setLoadingProject(null))
-  }
-
-  return <div className="admin-home"><div className="admin-home-group" onMouseEnter={() => setMenuOpen(true)} onMouseLeave={() => { setMenuOpen(false); setProjectsOpen(false) }} onFocusCapture={() => setMenuOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { setMenuOpen(false); setProjectsOpen(false) } }}>
+  return <div className="admin-home"><div className="admin-home-group" onMouseEnter={() => setMenuOpen(true)} onMouseLeave={() => setMenuOpen(false)} onFocusCapture={() => setMenuOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false) }}>
     <div className={`admin-home-menu ${menuOpen ? 'open' : ''}`}>
+      <div className="admin-home-option-side admin-home-option-left"><Link className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href="/admin/directories">mike</Link></div>
       <button className="admin-home-dot" aria-label="Open admin menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((current) => !current)} />
-      <div className="admin-home-options" aria-hidden={!menuOpen}>
-        <button className="admin-home-option" tabIndex={menuOpen ? 0 : -1} onClick={() => { setMenuOpen(true); setProjectsOpen((current) => !current) }}>mike</button>
-        <span className="admin-home-separator">/</span>
-        {driveFolderUrl ? <a className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href={driveFolderUrl} target="_blank" rel="noopener noreferrer">drive</a> : <span className="admin-home-option muted">drive</span>}
-      </div>
+      <div className="admin-home-option-side admin-home-option-right">{driveFolderUrl ? <a className="admin-home-option" tabIndex={menuOpen ? 0 : -1} href={driveFolderUrl} target="_blank" rel="noopener noreferrer">drive</a> : <span className="admin-home-option muted">drive</span>}</div>
     </div>
-    {projectsOpen && <div className="admin-home-projects-wrap">
-      {projects.length === 0 ? <p className="empty-state">No projects available.</p> : <nav className="admin-project-list" aria-label="Projects">
-        {projects.map((project) => <div className={`admin-project-group ${expandedProject === project.id ? 'expanded' : ''}`} key={project.id} onMouseEnter={() => loadVideos(project)} onMouseLeave={() => setExpandedProject(null)} onFocusCapture={() => loadVideos(project)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setExpandedProject(null) }}>
-          <Link href={`/admin/projects/${encodeURIComponent(project.id)}`} className="admin-project-link">{project.name}</Link>
-          <div className="admin-project-videos">{loadingProject === project.id ? <span className="admin-project-muted">loading…</span> : videos[project.id]?.length ? videos[project.id].map((video) => <Link key={video.id} href={`/admin/projects/${encodeURIComponent(project.id)}/videos/${encodeURIComponent(video.id)}`} className="admin-project-video">{video.name}</Link>) : videos[project.id] ? <span className="admin-project-muted">empty</span> : null}</div>
-        </div>)}
-      </nav>}
-    </div>}
   </div></div>
 }
-function ProjectRoute({ project, projectId, apiBase, routeBase, canShare, initialVideos }: { project: Project; projectId: string; apiBase: string; routeBase: string; canShare: boolean; initialVideos?: Video[] }) { const [videos, setVideos] = useState<Video[]>(initialVideos ?? []); const [counts, setCounts] = useState<Record<string, number>>({}); const [error, setError] = useState<string | null>(null); useEffect(() => { if (initialVideos) return; Promise.all([fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/videos`, { headers: clientHeaders() }), fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/comment-counts`, { headers: clientHeaders() })]).then(async ([videoResponse, countResponse]) => { if (!videoResponse.ok) throw new Error('Unable to load project'); setVideos(await videoResponse.json() as Video[]); if (countResponse.ok) setCounts(await countResponse.json() as Record<string, number>) }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load project')) }, [projectId, initialVideos]); return <ProjectPage project={project} videos={videos} commentCounts={counts} error={error} apiBase={apiBase} routeBase={routeBase} canShare={canShare} /> }
+
+function DirectoryIndex({ projects }: { projects: Project[] }) {
+  return <div className="directory-page"><h1>Directories</h1>{projects.length === 0 ? <p className="empty-state">No directories available.</p> : <nav className="directory-list" aria-label="Directories">{projects.map((project) => <Link key={project.id} href={'/admin/projects/' + encodeURIComponent(project.id)} className="directory-link">{project.name}</Link>)}</nav>}</div>
+}
+
+function ProjectRoute({ project, projectId, apiBase, routeBase, canShare, initialVideos }: { project: Project; projectId: string; apiBase: string; routeBase: string; canShare: boolean; initialVideos?: Video[] }) { const [videos, setVideos] = useState<Video[]>(initialVideos ?? []); const [counts, setCounts] = useState<Record<string, number>>({}); const [error, setError] = useState<string | null>(null); useEffect(() => { if (initialVideos) return; Promise.all([fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/videos`, { headers: clientHeaders() }), fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/comment-counts`, { headers: clientHeaders() })]).then(async ([videoResponse, countResponse]) => { if (!videoResponse.ok) throw new Error('Unable to load directory'); setVideos(await videoResponse.json() as Video[]); if (countResponse.ok) setCounts(await countResponse.json() as Record<string, number>) }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load directory')) }, [projectId, initialVideos]); return <ProjectPage project={project} videos={videos} commentCounts={counts} error={error} apiBase={apiBase} routeBase={routeBase} canShare={canShare} /> }
 function ReviewRoute({ project, projectId, fileId, apiBase, backHref, onLoaded, canShare, commentsEnabled, showBack }: { project: Project; projectId: string; fileId: string; apiBase: string; backHref: string; onLoaded: (video: VideoIdentity) => void; canShare: boolean; commentsEnabled: boolean; showBack: boolean }) { const [video, setVideo] = useState<VideoIdentity | null>(null); const [error, setError] = useState<string | null>(null); const resource = apiBase.startsWith('/api/s/') ? `${apiBase}/videos/${encodeURIComponent(fileId)}` : `${apiBase}/projects/${encodeURIComponent(projectId)}/videos/${encodeURIComponent(fileId)}`; useEffect(() => { fetch(resource, { headers: clientHeaders() }).then(async (response) => { if (!response.ok) throw new Error('Unable to load video'); return response.json() as Promise<VideoIdentity> }).then((nextVideo) => { setVideo(nextVideo); onLoaded(nextVideo) }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load video')) }, [resource, onLoaded]); return <ReviewPage project={project} video={video} initialError={error} projectId={projectId} fileId={fileId} apiBase={apiBase} backHref={backHref} canShare={canShare} commentsEnabled={commentsEnabled} showBack={showBack} /> }
 
 function App() {
@@ -75,9 +54,12 @@ function App() {
   if (isShare && share.error) return <ShareInvalid />
   if (isShare && !share.data) return <div className="review-loading">Loading review…</div>
   const project = isShare ? share.data!.project : projects.find((item) => item.id === (parts[2] ? decodeURIComponent(parts[2]) : ''))
-  if (!project) return <AdminIndex projects={projects} />
+  if (!project) {
+    if (isAdmin && parts[1] === 'directories') return <AppShell projects={projects} admin breadcrumb={<strong>Directories</strong>} onLogout={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}><DirectoryIndex projects={projects} /></AppShell>
+    return <AdminIndex />
+  }
   const projectId = project.id; const isVideoLink = isShare && share.data!.link.targetType === 'video'; const isReview = isShare ? (parts[2] === 'videos' && Boolean(parts[3])) || (isVideoLink && parts.length === 2) : parts[1] === 'projects' && Boolean(parts[2]) && parts[3] === 'videos' && Boolean(parts[4]); const fileId = isShare ? (parts[2] === 'videos' ? decodeURIComponent(parts[3]) : share.data!.videos[0]?.id ?? '') : (isReview ? decodeURIComponent(parts[4]) : '')
-  const apiBase = isShare ? `/api/s/${encodeURIComponent(token!)}` : '/api/admin'; const routeBase = isShare ? `/s/${encodeURIComponent(token!)}` : `/admin/projects/${encodeURIComponent(project.id)}`; const breadcrumb = isReview ? (isVideoLink ? <strong>{reviewVideo?.name ?? project.name}</strong> : <><Link href={routeBase}>‹ {project.name}</Link><span>/</span><strong>{reviewVideo?.name ?? 'Loading…'}</strong></>) : <><Link href={isShare ? routeBase : '/admin'}>{isShare ? '‹' : 'Projects'}</Link><span>/</span><strong>{project.name}</strong></>
+  const apiBase = isShare ? `/api/s/${encodeURIComponent(token!)}` : '/api/admin'; const routeBase = isShare ? `/s/${encodeURIComponent(token!)}` : `/admin/projects/${encodeURIComponent(project.id)}`; const breadcrumb = isReview ? (isVideoLink ? <strong>{reviewVideo?.name ?? project.name}</strong> : <><Link href={routeBase}>‹ {project.name}</Link><span>/</span><strong>{reviewVideo?.name ?? 'Loading…'}</strong></>) : <><Link href={isShare ? routeBase : '/admin'}>{isShare ? '‹' : 'Directories'}</Link><span>/</span><strong>{project.name}</strong></>
   if (isShare && isReview && fileId) {
     return <div className="reviewer-review"><ThemeToggle /><ReviewRoute project={project} projectId={projectId} fileId={fileId} apiBase={apiBase} backHref={routeBase} onLoaded={setReviewVideo} canShare={false} commentsEnabled={share.data!.link.allowComments} showBack={!isVideoLink} /></div>
   }
