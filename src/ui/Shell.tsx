@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Project } from './types'
 import { navigate } from './types'
+import { ThemeToggle } from './ThemeToggle'
 
 export function Link({ href, children, className = '' }: { href: string; children: ReactNode; className?: string }) {
   return (
@@ -16,6 +17,7 @@ export function AppShell({ projects, activeProjectId, breadcrumb, hideSidebar = 
       <header className="topbar">
         {admin ? <Link href="/admin" className="wordmark">Reel</Link> : <span className="wordmark">Reel</span>}
         <nav className="breadcrumbs" aria-label="Breadcrumb">{breadcrumb}</nav>
+        <ThemeToggle />
         {admin && <button className="topbar-action" onClick={onLogout}>Log out</button>}
       </header>
       <div className="shell-body">

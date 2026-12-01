@@ -5,6 +5,7 @@ import { AppShell, Link } from './ui/Shell'
 import { ProjectPage } from './ui/ProjectPage'
 import { ReviewPage } from './ui/ReviewPage'
 import { SharesPage } from './ui/SharesPage'
+import { ThemeToggle } from './ui/ThemeToggle'
 import type { Project, Video, VideoIdentity } from './ui/types'
 import './styles.css'
 
@@ -35,6 +36,9 @@ function App() {
   if (!project) return <AdminIndex projects={projects} />
   const projectId = project.id; const isVideoLink = isShare && share.data!.link.targetType === 'video'; const isReview = isShare ? (parts[2] === 'videos' && Boolean(parts[3])) || (isVideoLink && parts.length === 2) : parts[1] === 'projects' && Boolean(parts[2]) && parts[3] === 'videos' && Boolean(parts[4]); const fileId = isShare ? (parts[2] === 'videos' ? decodeURIComponent(parts[3]) : share.data!.videos[0]?.id ?? '') : (isReview ? decodeURIComponent(parts[4]) : '')
   const apiBase = isShare ? `/api/s/${encodeURIComponent(token!)}` : '/api/admin'; const routeBase = isShare ? `/s/${encodeURIComponent(token!)}` : `/admin/projects/${encodeURIComponent(project.id)}`; const breadcrumb = isReview ? (isVideoLink ? <strong>{reviewVideo?.name ?? project.name}</strong> : <><Link href={routeBase}>‹ {project.name}</Link><span>/</span><strong>{reviewVideo?.name ?? 'Loading…'}</strong></>) : <><Link href={isShare ? routeBase : '/admin'}>{isShare ? '‹' : 'Projects'}</Link><span>/</span><strong>{project.name}</strong></>
+  if (isShare && isReview && fileId) {
+    return <div className="reviewer-review"><ThemeToggle /><ReviewRoute project={project} projectId={projectId} fileId={fileId} apiBase={apiBase} backHref={routeBase} onLoaded={setReviewVideo} canShare={false} commentsEnabled={share.data!.link.allowComments} showBack={!isVideoLink} /></div>
+  }
   return <AppShell projects={isShare ? [] : projects} activeProjectId={project.id} hideSidebar={isShare || isReview} admin={!isShare} breadcrumb={breadcrumb} onLogout={() => { void fetch('/api/auth/logout', { method: 'POST', headers: { Origin: location.origin } }).then(() => location.reload()) }}>{isReview && fileId ? <ReviewRoute project={project} projectId={projectId} fileId={fileId} apiBase={apiBase} backHref={routeBase} onLoaded={setReviewVideo} canShare={!isShare} commentsEnabled={isShare ? share.data!.link.allowComments : true} showBack={!isVideoLink} /> : <ProjectRoute project={project} projectId={projectId} apiBase={apiBase} routeBase={routeBase} canShare={!isShare} initialVideos={isShare ? share.data!.videos : undefined} />}</AppShell>
 }
 

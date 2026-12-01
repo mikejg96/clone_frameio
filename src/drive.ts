@@ -99,7 +99,7 @@ export async function streamVideo(env: DriveEnv, projectId: string, fileId: stri
     const value = upstream.headers.get(name)
     if (value) responseHeaders.set(name, value)
   }
-  responseHeaders.set('cache-control', 'private, max-age=0')
+  responseHeaders.set('cache-control', 'private, max-age=86400')
   if (!responseHeaders.has('accept-ranges')) responseHeaders.set('accept-ranges', 'bytes')
   return new Response(request.method === 'HEAD' ? null : upstream.body, { status: upstream.status, headers: responseHeaders })
 }
