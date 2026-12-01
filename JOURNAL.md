@@ -38,3 +38,13 @@ Commits: `1db8ef5` → `d48911c`.
 - **Accessibility:** keyboard reveal, `aria-label` and `title` on icon-only buttons, `tabIndex` set by whether the menu is open.
 - **Cloudflare Workers:** `wrangler deploy` and D1 migrations, `wrangler deployments list`, checking the live CSS bundle with `curl --compressed`.
 - **Orchestration:** herdr `hc send` / `hc wait` / `hc read`, writing specs small enough for a small local model to follow, reviewing diffs, background waits to queue tasks.
+
+## 2026-12-01 (later): Phone player
+
+- **Fullscreen on iPhone:** Safari has no `requestFullscreen` on `<video>`, so the enlarge button did nothing. It now falls back to `video.webkitEnterFullscreen()`, Safari's native player. That player shows the video only, without drawings. A `fullscreenchange` listener keeps the button's state correct after Esc.
+- **No timestamps on phones:** below 700px the timecode is hidden entirely and the control row becomes two columns, so the enlarge button always fits. We first tried a seconds countdown, but long videos showed values like "-1000s", so the timecode was dropped on phones.
+- Pi (now on herdr `t19`) also audited the repo on its own and wrote `BUGS.md` (untracked). It lists 7 bugs: timeline markers can't be clicked, bad JSON returns 500, any reviewer can resolve others' comments, unmute stays silent, a failed send clears typed text, clicking the reply box seeks the video, and housekeeping. Fullscreen sync from #7 is fixed. The rest wait for Mike's go-ahead.
+
+### Lessons
+- Check whether the platform has the API before calling it. iOS Safari lacks fullscreen for video elements.
+- Pi's terminal can change (t1b → t19). Run `hc ls` before sending a task.
