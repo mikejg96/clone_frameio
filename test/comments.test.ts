@@ -66,4 +66,14 @@ describe('comments', () => {
     const patch = await app.fetch(new Request(`https://example.com${endpoint}/other-comment`, { method: 'PATCH', headers: { 'content-type': 'application/json', Origin: 'https://example.com' }, body: JSON.stringify({ resolved: true }) }), requestEnv())
     expect(patch.status).toBe(404)
   })
+
+  it('allows an empty body only when an annotation is present', async () => {
+    const annotation = { v: 1, shapes: [{ t: 'rect', c: '#ff4d4f', w: 3, x: 0.1, y: 0.1, w2: 0.4, h: 0.3 }] }
+    const withDrawing = await post({ body: '   ', annotation, timeMs: 0, clientId: 'client-drawing-1234' })
+    expect(withDrawing.status).toBe(201)
+    expect(await withDrawing.json()).toMatchObject({ body: '', annotation })
+    const withoutDrawing = await post({ body: '   ', timeMs: 0, clientId: 'client-drawing-1234' })
+    expect(withoutDrawing.status).toBe(400)
+    expect(await withoutDrawing.json()).toEqual({ error: 'invalid', field: 'body' })
+  })
 })

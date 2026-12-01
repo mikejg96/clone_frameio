@@ -137,7 +137,8 @@ export async function countComments(db: D1Database, projectId: string, fileId?: 
 }
 
 export async function createComment(db: D1Database, scope: CommentScope, input: CreateCommentInput): Promise<CommentRecord> {
-  const body = trimString(input.body, 'body', 5000)
+  const annotation = validateAnnotation(input.annotation, !input.parentId)
+  const body = annotation !== null && typeof input.body === 'string' && input.body.trim() === '' ? '' : trimString(input.body, 'body', 5000)
   const authorName = input.authorName === undefined || input.authorName === null ? '' : trimString(input.authorName, 'authorName', 80, 0)
   const clientId = trimString(input.clientId, 'clientId', 100, 8)
   const parentId = input.parentId === undefined || input.parentId === null || input.parentId === '' ? null : trimString(input.parentId, 'parentId', 100)
@@ -153,7 +154,6 @@ export async function createComment(db: D1Database, scope: CommentScope, input: 
   } else {
     timeMs = integerTime(input.timeMs)
   }
-  const annotation = validateAnnotation(input.annotation, !parentId)
   const now = new Date().toISOString()
   const id = crypto.randomUUID()
   await db
