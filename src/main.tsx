@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ActiveShares, AppShell, Link, ShareIcon } from './ui/Shell'
@@ -23,6 +23,9 @@ function ShareInvalid() { return <div className="share-invalid"><h1>This link is
 function AdminIndex() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  const hideTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => clearTimeout(hideTimer.current), [])
   useEffect(() => { const reveal = () => setSpot((current) => current ?? { x: innerWidth / 2, y: innerHeight / 2 }); addEventListener('keydown', reveal); return () => removeEventListener('keydown', reveal) }, [])
   const [driveFolderUrl, setDriveFolderUrl] = useState<string | null>(null)
 
@@ -33,7 +36,7 @@ function AdminIndex() {
       .catch(() => setDriveFolderUrl(null))
   }, [])
 
-  return <div className="admin-home" onClick={(event) => { if ((event.target as HTMLElement).closest('.admin-home-group')) return; setMenuOpen(false); setSpot({ x: Math.min(Math.max(event.clientX, 120), innerWidth - 120), y: Math.min(Math.max(event.clientY, 40), innerHeight - 120) }) }}>{spot && <div key={`${spot.x},${spot.y}`} style={{ left: spot.x, top: spot.y }} className="admin-home-group" onMouseEnter={() => setMenuOpen(true)} onMouseLeave={() => setMenuOpen(false)} onFocusCapture={() => setMenuOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false) }}>
+  return <div className="admin-home" onClick={(event) => { if ((event.target as HTMLElement).closest('.admin-home-group')) return; setMenuOpen(false); clearTimeout(hideTimer.current); setLeaving(false); setSpot({ x: Math.min(Math.max(event.clientX, 120), innerWidth - 120), y: Math.min(Math.max(event.clientY, 40), innerHeight - 120) }) }}>{spot && <div key={`${spot.x},${spot.y}`} style={{ left: spot.x, top: spot.y }} className={`admin-home-group${leaving ? ' leaving' : ''}`} onAnimationEnd={(event) => { if (event.animationName === 'admin-home-leave') { setSpot(null); setLeaving(false) } }} onMouseEnter={() => { clearTimeout(hideTimer.current); setLeaving(false); setMenuOpen(true) }} onMouseLeave={() => { setMenuOpen(false); clearTimeout(hideTimer.current); hideTimer.current = window.setTimeout(() => setLeaving(true), 1000) }} onFocusCapture={() => setMenuOpen(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false) }}>
     <div className={`admin-home-menu ${menuOpen ? 'open' : ''}`}>
       <Link className="admin-home-option admin-home-left" tabIndex={menuOpen ? 0 : -1} href="/admin/directories">mike</Link>
       <span className="admin-home-line admin-home-line-left" aria-hidden="true" />
