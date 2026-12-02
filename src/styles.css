@@ -193,8 +193,8 @@ h1 { margin: 0; color: var(--text); font-size: 27.5px; font-weight: 600; letter-
 .review-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-content: start; column-gap: 48px; min-height: 0; flex: 1; padding: 24px 32px; }
 .viewer-column { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; justify-content: flex-start; align-self: start; }
 /* Framed like Vimeo: the frame hugs the video, rounded, on top of the page background. */
-.viewer { display: flex; flex-direction: column; align-self: center; max-width: 100%; min-height: 0; overflow: hidden; border: 1px solid var(--frame-border); border-radius: 12px; background: var(--surface); box-shadow: var(--frame-shadow); }
-.viewer video { display: block; max-width: 100%; min-width: min(640px, 100%); max-height: calc(100vh - 190px); background: #000; }
+.viewer { display: flex; flex-direction: column; align-self: center; width: min(100%, calc((100vh - 190px) * var(--ratio))); max-width: 100%; min-height: 0; overflow: hidden; border: 1px solid var(--frame-border); border-radius: 12px; background: var(--surface); box-shadow: var(--frame-shadow); }
+.viewer video { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); background: #000; }
 .viewer video:fullscreen { width: 100%; height: 100%; min-width: 0; max-width: none; max-height: none; object-fit: contain; }
 .viewer { position: relative; }
 .video-stage { position: relative; background: #000; }
