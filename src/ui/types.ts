@@ -22,6 +22,23 @@ export function formatDuration(durationMs: number | null): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+// A time typed by a reviewer: "83", "1:23", "01:23" or "1:02:03". Empty means no time.
+export function parseStamp(text: string): number | null | 'invalid' {
+  const value = text.trim()
+  if (!value) return null
+  if (!/^\d+(:\d{1,2}){0,2}$/.test(value)) return 'invalid'
+  const parts = value.split(':').map(Number)
+  if (parts.slice(1).some((part) => part > 59)) return 'invalid'
+  return parts.reduce((total, part) => total * 60 + part, 0) * 1000
+}
+
+// Shows a time the way people type it: 1:23, or 1:02:03 past an hour.
+export function formatStamp(ms: number): string {
+  const total = Math.floor(Math.max(0, ms) / 1000)
+  const hours = Math.floor(total / 3600), minutes = Math.floor(total / 60) % 60, seconds = String(total % 60).padStart(2, '0')
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`
+}
+
 export function formatTime(seconds: number): string {
   const minutes = Math.floor(Math.max(0, seconds) / 60)
   const remainder = Math.max(0, seconds) % 60

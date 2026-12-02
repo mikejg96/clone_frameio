@@ -156,7 +156,7 @@ export async function createComment(db: D1Database, scope: CommentScope, input: 
     if (!parent) throw new CommentValidationError('parentId')
     timeMs = null
   } else {
-    timeMs = integerTime(input.timeMs)
+    timeMs = input.timeMs === undefined || input.timeMs === null ? null : integerTime(input.timeMs)
   }
   const now = new Date().toISOString()
   const id = crypto.randomUUID()

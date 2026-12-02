@@ -76,4 +76,11 @@ describe('comments', () => {
     expect(withoutDrawing.status).toBe(400)
     expect(await withoutDrawing.json()).toEqual({ error: 'invalid', field: 'body' })
   })
+  it('accepts a top-level comment without a time and still rejects a negative time', async () => {
+    const general = await post({ body: 'general note', timeMs: null, clientId: 'client-general-1234' })
+    expect(general.status).toBe(201)
+    expect((await general.json() as { timeMs: number | null }).timeMs).toBeNull()
+    const negative = await post({ body: 'bad', timeMs: -1, clientId: 'client-general-1234' })
+    expect(negative.status).toBe(400)
+  })
 })
